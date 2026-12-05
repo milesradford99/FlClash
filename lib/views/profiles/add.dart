@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/features/managed_isp/platform.dart';
 import 'package:fl_clash/pages/scan.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'managed_isp_diagnostics.dart';
 import 'managed_isp_form.dart';
+import 'managed_isp_routing.dart';
 
 /// The ways to add a profile, in a menu out of the control [builder] makes.
 class AddProfileMenu extends ConsumerWidget {
@@ -133,6 +135,13 @@ class AddProfileMenu extends ConsumerWidget {
       builder: (_) => const ManagedIspForm(),
     );
     if (id == null || !context.mounted) return;
+    if (!managedIspSystemProtection) {
+      await BaseNavigator.push<void>(
+        context,
+        ManagedIspRoutingPage(profileId: id),
+      );
+      return;
+    }
     await showFormSheet<void>(
       context: context,
       builder: (_) => ManagedIspDiagnostics(profileId: id),

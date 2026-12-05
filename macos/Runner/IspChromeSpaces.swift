@@ -1,15 +1,25 @@
+import Darwin
 import Foundation
 
 struct IspChromeSpaces {
+    enum Route: String, Codable {
+        case isp
+        case direct
+
+        var port: Int { self == .direct ? 17891 : 17890 }
+    }
+
     struct Space: Codable, Equatable {
         let id: String
         let name: String
+        let route: Route?
 
-        var values: [String: String] { ["id": id, "name": name] }
+        var effectiveRoute: Route { route ?? .isp }
+        var values: [String: String] { ["id": id, "name": name, "route": effectiveRoute.rawValue] }
     }
 
     static let defaultID = "flclash-isp-chrome"
-    private static let defaultSpace = Space(id: defaultID, name: "Chrome ISP")
+    private static let defaultSpace = Space(id: defaultID, name: "Chrome ISP", route: .isp)
     let support: URL
 
     private var root: URL { support.appendingPathComponent("Chrome ISP Spaces", isDirectory: true) }
@@ -29,7 +39,7 @@ struct IspChromeSpaces {
         return spaces
     }
 
-    func save(id: String?, name: String) throws -> Space {
+    func save(id: String?, name: String, route: Route) throws -> Space {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 80,
               name.rangeOfCharacter(from: .controlCharacters) == nil else { throw SpaceError.invalid }
@@ -37,11 +47,18 @@ struct IspChromeSpaces {
         guard !spaces.contains(where: { space in
             space.id != id && space.name.localizedCaseInsensitiveCompare(name) == .orderedSame
         }) else { throw SpaceError.duplicate }
-        let space = Space(id: id ?? UUID().uuidString.lowercased(), name: name)
+        let space: Space
         if let id {
             guard let index = spaces.firstIndex(where: { $0.id == id }) else { throw SpaceError.invalid }
+            if route != spaces[index].effectiveRoute,
+               let data = try dataDirectory(for: id),
+               Self.isRunning(in: data) {
+                throw SpaceError.running
+            }
+            space = Space(id: id, name: name, route: route)
             spaces[index] = space
         } else {
+            space = Space(id: UUID().uuidString.lowercased(), name: name, route: route)
             spaces.append(space)
         }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true,
@@ -59,7 +76,8 @@ struct IspChromeSpaces {
     }
 
     func launchArguments(for id: String) throws -> [String]? {
-        guard let data = try dataDirectory(for: id) else { return nil }
+        guard let data = try dataDirectory(for: id),
+              let space = try list().first(where: { $0.id == id }) else { return nil }
         let canonicalSupport = support.resolvingSymlinksInPath()
         let expected = id == Self.defaultID
             ? canonicalSupport.appendingPathComponent("Chrome ISP")
@@ -71,7 +89,7 @@ struct IspChromeSpaces {
             "--user-data-dir=" + data.path,
             "--profile-directory=Default",
             "--no-first-run",
-            "--proxy-server=socks5://127.0.0.1:17890",
+            "--proxy-server=socks5://127.0.0.1:\(space.effectiveRoute.port)",
             "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
         ]
     }
@@ -80,7 +98,16 @@ struct IspChromeSpaces {
         UUID(uuidString: id)?.uuidString.lowercased() == id
     }
 
+    private static func isRunning(in directory: URL) -> Bool {
+        let lock = directory.appendingPathComponent("SingletonLock")
+        guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: lock.path),
+              let suffix = target.split(separator: "-").last,
+              let pid = pid_t(suffix), pid > 1 else { return false }
+        return kill(pid, 0) == 0 || errno == EPERM
+    }
+
     enum SpaceError: Error {
         case invalid, duplicate
+        case running
     }
 }

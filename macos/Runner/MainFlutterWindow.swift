@@ -59,11 +59,12 @@ class MainFlutterWindow: NSWindow {
                             reply(nil)
                         case "saveIspChromeSpace":
                             guard let args = call.arguments as? [String: String],
-                                  let name = args["name"] else {
+                                  let name = args["name"],
+                                  let route = IspChromeSpaces.Route(rawValue: args["route"] ?? "isp") else {
                                 reply(FlutterError(code: "invalidChromeSpace", message: nil, details: nil))
                                 return
                             }
-                            try protection.saveIspChromeSpace(id: args["id"], name: name)
+                            try protection.saveIspChromeSpace(id: args["id"], name: name, route: route)
                             reply(nil)
                         case "openBrowserProbe":
                             guard let args = call.arguments as? [String: String],
@@ -117,6 +118,8 @@ class MainFlutterWindow: NSWindow {
                         }
                     } catch IspChromeSpaces.SpaceError.duplicate {
                         reply(FlutterError(code: "duplicateChromeSpace", message: nil, details: nil))
+                    } catch IspChromeSpaces.SpaceError.running {
+                        reply(FlutterError(code: "runningChromeSpace", message: nil, details: nil))
                     } catch {
                         reply(FlutterError(
                             code: "managedIspError",

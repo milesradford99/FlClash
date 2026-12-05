@@ -95,13 +95,33 @@ void main() {
       expect(groups['Original']['proxies'], ['DIRECT', 'VPN A', 'VPN B']);
       expect(groups['VPN A']['proxies'], [sharedIspVpnGroup]);
       expect(groups['VPN B']['proxies'], [sharedIspVpnGroup]);
-      final exit = (plan['proxies'] as List).last as Map;
+      final proxies = {
+        for (final proxy in plan['proxies'] as List) proxy['name']: proxy,
+      };
+      final exit = proxies[sharedIspOutbound] as Map;
       expect(exit['dialer-proxy'], sharedIspVpnGroup);
       expect(exit['udp'], isFalse);
-      final chrome = (plan['listeners'] as List).single as Map;
+      final listeners = {
+        for (final listener in plan['listeners'] as List)
+          listener['name']: listener,
+      };
+      final chrome = listeners[sharedIspInbound] as Map;
       expect(chrome['listen'], '127.0.0.1');
       expect(chrome['proxy'], exit['name']);
       expect(chrome['udp'], isFalse);
+      expect(proxies[sharedDirectOutbound], {
+        'name': sharedDirectOutbound,
+        'type': 'direct',
+      });
+      expect(listeners[sharedDirectInbound], {
+        'name': sharedDirectInbound,
+        'type': 'mixed',
+        'listen': '127.0.0.1',
+        'port': managedDirectLocalPort,
+        'udp': false,
+        'proxy': sharedDirectOutbound,
+        'users': [],
+      });
     },
   );
 

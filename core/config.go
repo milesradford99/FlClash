@@ -161,6 +161,7 @@ func applyConfig(params *SetupParams) error {
 	}
 
 	currentConfig = cfg
+	installChromeDirect(cfg)
 	installISPMonitor(cfg)
 	hub.ApplyConfig(cfg)
 	currentRuleTable.observe()

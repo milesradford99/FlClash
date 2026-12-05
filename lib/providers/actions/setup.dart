@@ -1354,15 +1354,15 @@ class SetupAction extends _$SetupAction {
       patch.socksPort,
       patch.redirPort,
       patch.tproxyPort,
-    ].contains(managedIspLocalPort)) {
+    ].any(
+      (port) => port == managedIspLocalPort || port == managedDirectLocalPort,
+    )) {
       throw StateError(currentAppLocalizations.managedIspLocalFailed);
     }
     final state = await ref.read(setupStateProvider(sourceId).future);
     final apps = await preferences.managedIspApplications(profile.id);
-    final priorityRules = [
-      for (final app in apps)
-        if (app.enabled) ...app.rules,
-    ];
+    apps.sort((a, b) => b.path.length.compareTo(a.path.length));
+    final priorityRules = [for (final app in apps) ...app.rules];
     final input = ManagedIspProfile.fromStorage(Uri.parse(source.url), storage);
     final plan = await getProfile(
       setupState: state,

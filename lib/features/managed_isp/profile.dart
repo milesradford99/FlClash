@@ -6,6 +6,9 @@ const _scheme = 'flclash-isp';
 const sharedIspVpnGroup = 'FlClash Shared VPN';
 const sharedIspInbound = '__flclash_chrome_isp__';
 const sharedIspOutbound = '__flclash_isp_exit__';
+const sharedDirectInbound = '__flclash_chrome_direct__';
+const sharedDirectOutbound = '__flclash_local_direct__';
+const managedDirectLocalPort = 17891;
 
 int? managedIspSourceId(String url) {
   final uri = Uri.tryParse(url);
@@ -283,8 +286,14 @@ class ManagedIspProfile {
           sharedIspVpnGroup,
           sharedIspInbound,
           sharedIspOutbound,
+          sharedDirectInbound,
+          sharedDirectOutbound,
         }).isNotEmpty ||
-        listeners.any((listener) => listener['port'].toString() == '$port')) {
+        listeners.any(
+          (listener) =>
+              listener['port'].toString() == '$port' ||
+              listener['port'].toString() == '$managedDirectLocalPort',
+        )) {
       throw const FormatException(
         'The profile uses a reserved ISP listener or name.',
       );
@@ -322,6 +331,7 @@ class ManagedIspProfile {
           'udp': false,
           'dialer-proxy': sharedIspVpnGroup,
         },
+        {'name': sharedDirectOutbound, 'type': 'direct'},
       ],
       'proxy-groups': [
         {
@@ -348,6 +358,15 @@ class ManagedIspProfile {
           'port': port,
           'udp': false,
           'proxy': sharedIspOutbound,
+          'users': [],
+        },
+        {
+          'name': sharedDirectInbound,
+          'type': 'mixed',
+          'listen': '127.0.0.1',
+          'port': managedDirectLocalPort,
+          'udp': false,
+          'proxy': sharedDirectOutbound,
           'users': [],
         },
       ],

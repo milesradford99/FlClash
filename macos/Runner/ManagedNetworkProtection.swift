@@ -182,9 +182,9 @@ final class ManagedNetworkProtection: NSObject, OSSystemExtensionRequestDelegate
         try openChrome(file.absoluteString, directory: directory)
     }
 
-    func saveIspChromeSpace(id: String?, name: String) throws {
+    func saveIspChromeSpace(id: String?, name: String, route: IspChromeSpaces.Route) throws {
         guard let spaces = Self.ispChromeSpaces else { throw ProtectionError.unavailable }
-        _ = try spaces.save(id: id, name: name)
+        _ = try spaces.save(id: id, name: name, route: route)
     }
 
     func openIspChrome(_ id: String) throws {

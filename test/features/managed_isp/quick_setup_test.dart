@@ -4,7 +4,8 @@ import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/profiles/managed_isp_diagnostics.dart';
-import 'package:fl_clash/views/profiles/managed_isp_applications.dart';
+import 'package:fl_clash/views/profiles/managed_isp_routing.dart';
+import 'package:fl_clash/features/managed_isp/application.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +62,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Open Chrome with fixed ISP'), findsOneWidget);
+    expect(find.text('Chrome spaces'), findsNothing);
     expect(find.text('Authorized HTTPS endpoint'), findsNothing);
     expect(find.text('Advanced diagnostics'), findsOneWidget);
     expect(calls, ['environment']);
@@ -123,13 +124,15 @@ void main() {
     );
   });
 
-  testWidgets('creates, renames and launches each ISP Chrome space by ID', (
+  testWidgets('edits Chrome routes on a dedicated page and opens both exits', (
     tester,
   ) async {
+    await mockPreferences();
     const channel = MethodChannel('flclash/managed_isp');
     const first = 'flclash-isp-chrome';
     const second = '2e169c76-1ced-4d24-bc78-54696784930e';
-    final spaces = {first: 'Chrome ISP'};
+    final spaces = {first: (name: 'Chrome ISP', route: 'isp')};
+    var ispReady = true;
     final launched = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
       call,
@@ -138,7 +141,7 @@ void main() {
         case 'environment':
           final entries = [
             for (final MapEntry(:key, :value) in spaces.entries)
-              {'id': key, 'name': value},
+              {'id': key, 'name': value.name, 'route': value.route},
           ];
           return {
             'chromeInstalled': true,
@@ -147,7 +150,10 @@ void main() {
           };
         case 'saveIspChromeSpace':
           final args = Map<String, String>.from(call.arguments as Map);
-          spaces[args['id'] ?? second] = args['name']!;
+          spaces[args['id'] ?? second] = (
+            name: args['name']!,
+            route: args['route']!,
+          );
         case 'openIspChrome':
           launched.add(call.arguments as String);
       }
@@ -165,7 +171,8 @@ void main() {
         'loaded': true,
         'running': true,
         'rule_mode': true,
-        'chrome_isp': true,
+        'chrome_isp': ispReady,
+        'chrome_direct': true,
         'tun_running': true,
       },
     );
@@ -182,87 +189,96 @@ void main() {
             const PatchClashConfig().copyWith.tun(enable: true),
           ),
         ],
-        child: const ManagedIspDiagnostics(profileId: 902),
+        child: const ManagedIspRoutingPage(profileId: 902),
       ),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('New space'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Work');
-    await tester.tap(find.text('Submit'));
+    await tester.tap(find.text('Traffic route'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Local direct'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Work'), findsOneWidget);
     expect(launched, isEmpty);
 
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Work'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Client');
-    await tester.tap(find.text('Submit'));
+    await tester.tap(find.byTooltip('Save'));
     await tester.pumpAndSettle();
-    expect(spaces, {first: 'Chrome ISP', second: 'Client'});
+    expect(spaces, {
+      first: (name: 'Chrome ISP', route: 'isp'),
+      second: (name: 'Client', route: 'direct'),
+    });
 
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('Open').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Chrome ISP'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Client'));
+    ispReady = false;
+    await tester.tap(find.text('Open').last);
     await tester.pumpAndSettle();
     expect(launched, [first, second]);
   });
 
-  testWidgets('picks a local app, saves it, and can disable the route', (
-    tester,
-  ) async {
-    await mockPreferences();
-    const channel = MethodChannel('flclash/managed_isp');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      call,
-    ) async {
-      expect(call.method, 'pickIspApplication');
-      return {
-        'name': 'Antigravity',
-        'path': '/Applications/Antigravity.app',
-        'bundle': true,
-      };
-    });
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        channel,
-        null,
-      ),
-    );
-    final profile = Profile.normal(url: 'flclash-isp://901').copyWith(id: 902);
-    await tester.pumpWidget(
-      TestApp(
-        locale: const Locale('en'),
-        overrides: [
-          profilesProvider.overrideWith(() => TestProfiles([profile])),
-          currentProfileIdProvider.overrideWithBuild((_, _) => null),
-          isStartProvider.overrideWithValue(false),
-        ],
-        child: ManagedIspApplications(profileId: profile.id),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add app'));
-    await tester.pumpAndSettle();
-    expect(find.text('Antigravity'), findsOneWidget);
-    expect(find.text('Waiting for TUN'), findsOneWidget);
-    expect(
-      (await preferences.managedIspApplications(profile.id)).single.enabled,
-      isTrue,
-    );
-    await tester.tap(find.text('Antigravity'));
-    await tester.pumpAndSettle();
-    expect(find.text('Disabled'), findsOneWidget);
-    expect(
-      (await preferences.managedIspApplications(profile.id)).single.enabled,
-      isFalse,
-    );
-  });
+  testWidgets(
+    'picks a local app and switches between direct and subscription',
+    (tester) async {
+      await mockPreferences();
+      const channel = MethodChannel('flclash/managed_isp');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        if (call.method == 'environment') return {'chromeInstalled': false};
+        expect(call.method, 'pickIspApplication');
+        return {
+          'name': 'Antigravity',
+          'path': '/Applications/Antigravity.app',
+          'bundle': true,
+        };
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      final profile = Profile.normal(
+        url: 'flclash-isp://901',
+      ).copyWith(id: 902);
+      await tester.pumpWidget(
+        TestApp(
+          locale: const Locale('en'),
+          overrides: [
+            profilesProvider.overrideWith(() => TestProfiles([profile])),
+            currentProfileIdProvider.overrideWithBuild((_, _) => null),
+            isStartProvider.overrideWithValue(false),
+          ],
+          child: ManagedIspRoutingPage(profileId: profile.id),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add app'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Local direct'));
+      await tester.pumpAndSettle();
+      expect(find.text('Antigravity'), findsOneWidget);
+      expect(find.text('Waiting for TUN'), findsOneWidget);
+      expect(
+        (await preferences.managedIspApplications(profile.id)).single.route,
+        ManagedIspRoute.direct,
+      );
+      await tester.tap(find.text('Antigravity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Follow subscription'));
+      await tester.pumpAndSettle();
+      expect(
+        (await preferences.managedIspApplications(profile.id)).single.enabled,
+        isFalse,
+      );
+    },
+  );
 }

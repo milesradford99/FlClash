@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'add.dart';
 import 'edit.dart';
 import 'managed_isp_diagnostics.dart';
+import 'managed_isp_routing.dart';
 import 'preview.dart';
 
 double get _profileItemHeight {
@@ -504,6 +505,17 @@ class ProfileItem extends ConsumerWidget {
               builder: (_) => ManagedIspDiagnostics(profileId: profile.id),
             ),
           ),
+        if (!managedIspSystemProtection &&
+            system.isMacOS &&
+            !ref.read(safeModeProvider))
+          PopupMenuItem(
+            glyph: AppGlyphs.devices,
+            label: appLocalizations.ispRoutingPage,
+            onPressed: () => BaseNavigator.push<void>(
+              context,
+              ManagedIspRoutingPage(profileId: profile.id),
+            ),
+          ),
         PopupMenuItem(
           danger: true,
           glyph: AppGlyphs.delete,
@@ -629,14 +641,21 @@ class ProfileItem extends ConsumerWidget {
                 _buildTrailing(context, isUpdating: isUpdating),
               if (isManaged && system.isMacOS && !ref.watch(safeModeProvider))
                 IconButton(
-                  tooltip: context.appLocalizations.managedIspEnvironment,
+                  tooltip: managedIspSystemProtection
+                      ? context.appLocalizations.managedIspEnvironment
+                      : context.appLocalizations.ispRoutingPage,
                   icon: const GlyphIcon(AppGlyphs.devices),
                   onPressed: isUpdating
                       ? null
-                      : () => showFormSheet<void>(
+                      : managedIspSystemProtection
+                      ? () => showFormSheet<void>(
                           context: context,
                           builder: (_) =>
                               ManagedIspDiagnostics(profileId: profile.id),
+                        )
+                      : () => BaseNavigator.push<void>(
+                          context,
+                          ManagedIspRoutingPage(profileId: profile.id),
                         ),
                 ),
               if (isSelected) const SelectionBadge(size: 24),

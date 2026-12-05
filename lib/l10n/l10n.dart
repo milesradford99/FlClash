@@ -7542,12 +7542,6 @@ abstract class AppLocalizations {
   /// **'Waiting for fixed exit'**
   String get managedIspWaiting;
 
-  /// No description provided for @ispDiagOpenIspChrome.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Chrome with fixed ISP'**
-  String get ispDiagOpenIspChrome;
-
   /// No description provided for @ispDiagNewChromeSpace.
   ///
   /// In en, this message translates to:
@@ -7620,10 +7614,58 @@ abstract class AppLocalizations {
   /// **'Waiting for a connection'**
   String get ispAppsWaiting;
 
+  /// No description provided for @ispRoutingPage.
+  ///
+  /// In en, this message translates to:
+  /// **'App routing'**
+  String get ispRoutingPage;
+
+  /// No description provided for @ispChromeCloseBeforeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Close all windows in this Chrome space before changing its route.'**
+  String get ispChromeCloseBeforeChange;
+
+  /// No description provided for @ispRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic route'**
+  String get ispRouteTitle;
+
+  /// No description provided for @ispRouteFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed ISP'**
+  String get ispRouteFixed;
+
+  /// No description provided for @ispRouteDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Local direct'**
+  String get ispRouteDirect;
+
+  /// No description provided for @ispRouteSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow subscription'**
+  String get ispRouteSubscription;
+
+  /// No description provided for @ispDiagChromeSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Chrome spaces'**
+  String get ispDiagChromeSpaces;
+
+  /// No description provided for @ispDiagDirectUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The local direct listener is unavailable. Check port 17891.'**
+  String get ispDiagDirectUnavailable;
+
   /// No description provided for @ispAppsMatched.
   ///
   /// In en, this message translates to:
-  /// **'Fixed ISP in use'**
+  /// **'Route in use'**
   String get ispAppsMatched;
 
   /// No description provided for @ispAppsNeedsTun.
@@ -7655,12 +7697,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A space already has this name.'**
   String get ispDiagDuplicateChromeSpace;
-
-  /// No description provided for @ispDiagChromeIsolation.
-  ///
-  /// In en, this message translates to:
-  /// **'Spaces keep separate tabs, sign-ins and cookies and use the current fixed ISP.'**
-  String get ispDiagChromeIsolation;
 
   /// No description provided for @ispDiagChromeAvailable.
   ///

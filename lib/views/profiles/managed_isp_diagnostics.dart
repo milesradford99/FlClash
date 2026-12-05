@@ -18,7 +18,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'managed_isp_applications.dart';
 import 'managed_isp_monitor_settings.dart';
 
 class ManagedIspDiagnostics extends ConsumerStatefulWidget {
@@ -54,7 +53,6 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
   bool _profileConfirmed = false;
   bool _busy = false;
   bool _advanced = false;
-  bool _editingSpaces = false;
   bool _webRtcPending = false;
   ({bool https, String? ip, bool? systemResolved})? _https;
   BrowserProbeEvidence? _browser;
@@ -251,79 +249,6 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
     }
     return managed.where((profile) => profile.id == currentId).firstOrNull ??
         (managed.length == 1 ? managed.single : null);
-  }
-
-  Future<void> _saveChromeSpace({String? id, String name = ''}) async {
-    final labels = context.appLocalizations;
-    final label = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
-        title: id == null ? labels.ispDiagNewChromeSpace : labels.rename,
-        labelText: labels.name,
-        value: name,
-        selectAll: true,
-        inputFormatters: TextInputLimits.limit(TextInputLimits.name),
-        validator: (value) => value == null || value.trim().isEmpty
-            ? labels.profileNameNullValidationDesc
-            : null,
-      ),
-    );
-    if (label == null || !mounted) return;
-    try {
-      await _platform.saveIspChromeSpace(id: id, name: label.trim());
-    } on PlatformException catch (error) {
-      if (error.code != 'duplicateChromeSpace') rethrow;
-      if (mounted) setState(() => _error = labels.ispDiagDuplicateChromeSpace);
-      return;
-    }
-    if (mounted) await _detect();
-  }
-
-  Future<void> _openIspChrome(String space) async {
-    final labels = context.appLocalizations;
-    final id = ref.read(currentProfileIdProvider);
-    final target = _targetProfile(ref.read(profilesProvider), id);
-    if (managedIspSystemProtection ||
-        target == null ||
-        !_chrome ||
-        ref.read(safeModeProvider)) {
-      return;
-    }
-    if (id != target.id ||
-        !ref.read(isStartProvider) ||
-        !ref.read(patchClashConfigProvider).tun.enable) {
-      try {
-        await ref
-            .read(profilesActionProvider.notifier)
-            .selectProfile(target.id);
-      } catch (_) {
-        if (mounted) setState(() => _error = labels.managedIspLocalFailed);
-        return;
-      }
-    }
-    if (!mounted) return;
-    await _detect();
-    if (!mounted) return;
-    if (_observedProfile != target.id ||
-        _mode != 'local_proxy' ||
-        !_canProbe ||
-        _core['tun_running'] != true) {
-      setState(() => _error = labels.managedIspLocalFailed);
-      return;
-    }
-    try {
-      await _platform.openIspChrome(space);
-      if (mounted && _profile != space) {
-        setState(() {
-          _profile = space;
-          _profileConfirmed = false;
-          _policies = null;
-          _policyAt = null;
-          _clearProbeResults();
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = labels.ispDiagChromeLaunchFailed);
-    }
   }
 
   List<String> _plan(AppLocalizations labels) => [
@@ -768,66 +693,6 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
   String _vpnLabel(String name) =>
       name.startsWith('VPN / ') ? name.substring('VPN / '.length) : name;
 
-  List<Widget> _chromeSpaces(AppLocalizations labels, Profile? target) {
-    final spaces = _chromeEntries('ispChromeSpaces');
-    final hint = !_chrome
-        ? labels.managedIspChromeAbsent
-        : spaces.isEmpty
-        ? labels.error
-        : target == null
-        ? labels.ispDiagNoIspProfile
-        : labels.ispDiagChromeIsolation;
-    return [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Flexible(
-            child: Text(
-              labels.ispDiagOpenIspChrome,
-              style: AppTextStyle.headline.of(context),
-            ),
-          ),
-          if (spaces.isNotEmpty)
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() => _editingSpaces = !_editingSpaces),
-              child: Text(_editingSpaces ? labels.done : labels.edit),
-            ),
-        ],
-      ),
-      if (spaces.isNotEmpty)
-        generateSection(
-          items: [
-            for (final MapEntry(:key, :value) in spaces.entries)
-              FormRow(
-                key: ValueKey(key),
-                title: value,
-                trailing: Text(
-                  _editingSpaces
-                      ? labels.rename
-                      : labels.ispDiagOpenChromeSpace,
-                ),
-                onPressed: _busy || (!_editingSpaces && target == null)
-                    ? null
-                    : _editingSpaces
-                    ? () => unawaited(
-                        _run(() => _saveChromeSpace(id: key, name: value)),
-                      )
-                    : () => unawaited(_run(() => _openIspChrome(key))),
-              ),
-            if (!_editingSpaces)
-              _action(labels.ispDiagNewChromeSpace, _saveChromeSpace),
-          ],
-        ),
-      if (_observedAt != null)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          child: Text(hint, style: AppTextStyle.footnote.of(context)),
-        ),
-    ];
-  }
-
   List<Widget> _overview(
     AppLocalizations labels,
     Profile? target,
@@ -851,21 +716,9 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
         ? labels.ispDiagNoIspProfile
         : labels.disconnected;
     return [
-      if (local) ..._chromeSpaces(labels, target),
       if (local && target != null && !ref.watch(safeModeProvider))
         generateSection(
           items: [
-            FormRow(
-              title: labels.ispAppsTitle,
-              trailing: const GlyphIcon(AppGlyphs.chevronForward),
-              onPressed: _busy
-                  ? null
-                  : () => showFormSheet<void>(
-                      context: context,
-                      builder: (_) =>
-                          ManagedIspApplications(profileId: target.id),
-                    ),
-            ),
             FormRow(
               title: labels.ispMonitorSettings,
               trailing: const GlyphIcon(AppGlyphs.chevronForward),

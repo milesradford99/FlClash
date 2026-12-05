@@ -17,15 +17,23 @@ const (
 )
 
 var ispListener C.InboundListener
+var chromeDirectListener C.InboundListener
 
 func updateISPListener(cfg *config.Config) {
-	options, valid := ispListenerOption(cfg)
-	if valid && ispListener != nil && options.Equal(ispListener.Config()) {
-		return
-	}
+	options, _ := ispListenerOption(cfg)
+	updateDedicatedListener(&ispListener, options)
+	updateDedicatedListener(&chromeDirectListener, chromeDirectOption(cfg))
+}
 
-	stopISPListener()
-	if !valid {
+func updateDedicatedListener(current *C.InboundListener, options *inbound.MixedOption) {
+	if *current != nil {
+		if options != nil && options.Equal((*current).Config()) {
+			return
+		}
+		_ = (*current).Close()
+		*current = nil
+	}
+	if options == nil {
 		return
 	}
 
@@ -37,10 +45,10 @@ func updateISPListener(cfg *config.Config) {
 		if listener != nil {
 			_ = listener.Close()
 		}
-		log.Warnln("Chrome ISP listener could not start: %v", err)
+		log.Warnln("Dedicated listener %s could not start: %v", options.Name(), err)
 		return
 	}
-	ispListener = listener
+	*current = listener
 }
 
 func ispListenerOption(cfg *config.Config) (*inbound.MixedOption, bool) {
@@ -71,8 +79,6 @@ func ispListenerOption(cfg *config.Config) (*inbound.MixedOption, bool) {
 }
 
 func stopISPListener() {
-	if ispListener != nil {
-		_ = ispListener.Close()
-		ispListener = nil
-	}
+	updateDedicatedListener(&ispListener, nil)
+	updateDedicatedListener(&chromeDirectListener, nil)
 }

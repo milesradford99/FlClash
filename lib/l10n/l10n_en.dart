@@ -4298,9 +4298,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get managedIspWaiting => 'Waiting for fixed exit';
 
   @override
-  String get ispDiagOpenIspChrome => 'Open Chrome with fixed ISP';
-
-  @override
   String get ispDiagNewChromeSpace => 'New space';
 
   @override
@@ -4340,7 +4337,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ispAppsWaiting => 'Waiting for a connection';
 
   @override
-  String get ispAppsMatched => 'Fixed ISP in use';
+  String get ispRoutingPage => 'App routing';
+
+  @override
+  String get ispChromeCloseBeforeChange =>
+      'Close all windows in this Chrome space before changing its route.';
+
+  @override
+  String get ispRouteTitle => 'Traffic route';
+
+  @override
+  String get ispRouteFixed => 'Fixed ISP';
+
+  @override
+  String get ispRouteDirect => 'Local direct';
+
+  @override
+  String get ispRouteSubscription => 'Follow subscription';
+
+  @override
+  String get ispDiagChromeSpaces => 'Chrome spaces';
+
+  @override
+  String get ispDiagDirectUnavailable =>
+      'The local direct listener is unavailable. Check port 17891.';
+
+  @override
+  String get ispAppsMatched => 'Route in use';
 
   @override
   String get ispAppsNeedsTun => 'Waiting for TUN';
@@ -4358,10 +4381,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ispDiagDuplicateChromeSpace => 'A space already has this name.';
-
-  @override
-  String get ispDiagChromeIsolation =>
-      'Spaces keep separate tabs, sign-ins and cookies and use the current fixed ISP.';
 
   @override
   String get ispDiagChromeAvailable => 'Installed';
