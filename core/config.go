@@ -167,23 +167,27 @@ func applyConfig(params *SetupParams) error {
 		cfg = fallback
 	}
 
+	applyParsedConfig(cfg, buf, params.SelectedMap)
+	if err != nil {
+		// The host tells this apart from a call that failed: the default config runs.
+		return &MethodError{Code: "config_rejected", Message: err.Error()}
+	}
+	return nil
+}
+
+func applyParsedConfig(cfg *config.Config, buf []byte, selectedMap map[string]string) {
 	currentConfig = cfg
 	installChromeDirect(cfg)
 	installISPMonitor(cfg, buf)
 	hub.ApplyConfig(cfg)
 	currentRuleTable.observe()
-	patchSelectGroup(params.SelectedMap)
+	patchSelectGroup(selectedMap)
 	updateListeners(cfg)
 	// After the listeners: a probe sent while the TUN is rebuilt carries the
 	// older epoch, and its failure goes with it.
 	bumpRouteEpoch()
 	reconcileGeoUpdater()
 	scheduleLoadMemoryRelease()
-	if err != nil {
-		// The host tells this apart from a call that failed: the default config runs.
-		return &MethodError{Code: "config_rejected", Message: err.Error()}
-	}
-	return nil
 }
 
 func updateConfig(params *UpdateParams) error {

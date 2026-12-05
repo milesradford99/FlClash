@@ -1,0 +1,6 @@
+/Frameworks/
+/FlClashISP.xcodeproj/
+/App/*.entitlements
+/App/Info.plist
+/Tunnel/*.entitlements
+/Tunnel/Info.plist
