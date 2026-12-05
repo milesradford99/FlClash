@@ -436,7 +436,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'811d90580b23289e745bbeaad4e8409d055dc2ee';
+String _$sharedStateHash() => r'5290e2f6e096b8bef71555802e71014379af16c3';
 
 @ProviderFor(vpnRouteAddress)
 final vpnRouteAddressProvider = VpnRouteAddressProvider._();
@@ -513,7 +513,7 @@ final class VpnOptionsProvider
   }
 }
 
-String _$vpnOptionsHash() => r'8572d43f4359f7089aa0aae9adee755ee224b06b';
+String _$vpnOptionsHash() => r'44e53ee0aea1801c94f537ddfb866924f288f91c';
 
 @ProviderFor(AccessControlState)
 final accessControlStateProvider = AccessControlStateProvider._();
@@ -606,7 +606,7 @@ final class SuspendProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$suspendHash() => r'9ab9210f4f3c70f63d9858d492a9c09b3fb24bf1';
+String _$suspendHash() => r'b5ba31b23da22eb29d6de2402b651e7c8ea8d229';
 
 /// Keeps a start on screen for [minimumStart] so a fast restart does not flash.
 

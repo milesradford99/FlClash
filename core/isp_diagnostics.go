@@ -63,6 +63,7 @@ func handleISPStatus() map[string]any {
 		"chrome_isp":    ispListener != nil,
 		"chrome_direct": chromeDirectListener != nil,
 		"isp_health":    health,
+		"global_isp":    isGlobalISPConfig(cfg),
 		"tun_running":   isRunning.Load() && listener.GetTunConf().Enable,
 		"allow_lan":     cfg.General.AllowLan,
 		"ipv6":          cfg.General.IPv6,

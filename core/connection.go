@@ -70,6 +70,10 @@ func handleResetNetwork() {
 	handleCloseConnections()
 	resetOutbounds()
 	handleNetworkChanged()
+	if monitor := activeISPMonitor.Load(); monitor != nil && monitor.global {
+		monitor.resetChoice()
+		monitor.request(monitor.activity(), false)
+	}
 }
 
 type networkResetter interface{ ResetNetwork() }

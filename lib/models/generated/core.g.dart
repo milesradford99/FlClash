@@ -11,6 +11,7 @@ _SetupParams _$SetupParamsFromJson(Map<String, dynamic> json) => _SetupParams(
       ? null
       : SetupBase.fromJson(json['base'] as Map<String, dynamic>),
   selectedMap: Map<String, String>.from(json['selected-map'] as Map),
+  androidFixedIsp: json['android-fixed-isp'] as bool?,
   options: CoreOptions.fromJson(json['options'] as Map<String, dynamic>),
 );
 
@@ -18,6 +19,7 @@ Map<String, dynamic> _$SetupParamsToJson(_SetupParams instance) =>
     <String, dynamic>{
       'base': ?instance.base,
       'selected-map': instance.selectedMap,
+      'android-fixed-isp': ?instance.androidFixedIsp,
       'options': instance.options,
     };
 

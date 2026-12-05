@@ -11,7 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'managed_isp_diagnostics.dart';
 
 class ManagedIspForm extends ConsumerStatefulWidget {
-  const ManagedIspForm({super.key});
+  const ManagedIspForm({super.key, this.initial});
+
+  final ManagedIspProfile? initial;
 
   @override
   ConsumerState<ManagedIspForm> createState() => _ManagedIspFormState();
@@ -23,6 +25,16 @@ class _ManagedIspFormState extends ConsumerState<ManagedIspForm> {
   final _exitIp = TextEditingController();
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    if (initial == null) return;
+    _subscription.text = initial.subscription.toString();
+    _connection.text = initial.connectionString;
+    _exitIp.text = initial.expectedIp ?? '';
+  }
 
   Future<void> _save() async {
     if (_saving) return;
@@ -76,13 +88,14 @@ class _ManagedIspFormState extends ConsumerState<ManagedIspForm> {
       children: [
         generateSection(
           items: [
-            FormRow(
-              title: labels.link,
-              trailing: FormRowSecretTextField(
-                controller: _subscription,
-                hintText: labels.required,
+            if (widget.initial == null)
+              FormRow(
+                title: labels.link,
+                trailing: FormRowSecretTextField(
+                  controller: _subscription,
+                  hintText: labels.required,
+                ),
               ),
-            ),
             FormRow(
               title: labels.managedIspConnection,
               trailing: FormRowSecretTextField(
@@ -99,17 +112,18 @@ class _ManagedIspFormState extends ConsumerState<ManagedIspForm> {
             ),
           ],
         ),
-        generateSection(
-          items: [
-            FormRow(
-              title: labels.managedIspEnvironment,
-              onPressed: () => showFormSheet<void>(
-                context: context,
-                builder: (_) => const ManagedIspDiagnostics(),
+        if (system.isMacOS)
+          generateSection(
+            items: [
+              FormRow(
+                title: labels.managedIspEnvironment,
+                onPressed: () => showFormSheet<void>(
+                  context: context,
+                  builder: (_) => const ManagedIspDiagnostics(),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }

@@ -50,6 +50,7 @@ type ispSwitch struct {
 type ispPick struct {
 	name     string
 	revision uint64
+	blocked  bool
 }
 
 type ispProbeResult struct {
@@ -58,6 +59,7 @@ type ispProbeResult struct {
 }
 
 type ispMonitor struct {
+	global   bool
 	exit     map[string]any
 	selector *outboundgroup.Selector
 	members  []C.Proxy
@@ -75,6 +77,7 @@ type ispMonitor struct {
 	nextProbe   time.Time
 	backoff     time.Duration
 	state       string
+	blocked     bool
 	ip          string
 	switched    *ispSwitch
 	healthy     map[string]time.Time
@@ -87,6 +90,10 @@ type observedISP struct {
 
 func (p observedISP) DialContext(ctx context.Context, metadata *C.Metadata) (C.Conn, error) {
 	pick := p.monitor.activity()
+	if pick.blocked {
+		p.monitor.request(pick, false)
+		return nil, errors.New("fixed ISP exit is not available")
+	}
 	conn, err := p.Proxy.DialContext(ctx, metadata)
 	if err == nil {
 		p.monitor.connected(pick)
@@ -144,17 +151,18 @@ func (c *observedISPConn) CloseWrite() error {
 }
 
 // Called under configMu, before the new proxy map is published.
-func installISPMonitor(cfg *config.Config) {
+func installISPMonitor(cfg *config.Config, source []byte) {
 	if old := activeISPMonitor.Swap(nil); old != nil {
 		old.pause()
 	}
-	if cfg == nil {
+	if cfg == nil || len(source) == 0 {
 		return
 	}
-	if _, ok := ispListenerOption(cfg); !ok {
+	global := isGlobalISPConfig(cfg)
+	if _, ok := ispListenerOption(cfg); !ok && !global {
 		return
 	}
-	raw, err := readRawConfig(runningConfigPath())
+	raw, err := unmarshalRawConfig(source)
 	if err != nil {
 		return
 	}
@@ -169,14 +177,19 @@ func installISPMonitor(cfg *config.Config) {
 		return
 	}
 	proxy := cfg.Proxies[ispOutboundName]
-	selector := cfg.Proxies[ispSharedGroup].Adapter().(*outboundgroup.Selector)
+	selector := ispSelector(cfg)
 	m := &ispMonitor{
-		exit: exit, selector: selector, members: selector.GetProxies(false),
+		global: global, exit: exit, selector: selector, members: selector.GetProxies(false),
 		state: "idle", healthy: make(map[string]time.Time),
 	}
 	m.probe = m.probeNode
 	cfg.Proxies[ispOutboundName] = observedISP{Proxy: proxy, monitor: m}
 	activeISPMonitor.Store(m)
+	if global {
+		text, _ := exit["x-flclash-expected-ip"].(string)
+		expected, _ := netip.ParseAddr(text)
+		m.configure(0, true, expected.Unmap())
+	}
 }
 
 func configureISPMonitor(params ispMonitorParams) error {
@@ -265,6 +278,7 @@ func (m *ispMonitor) resetChoiceLocked() {
 	m.revision++
 	m.nextProbe, m.backoff = time.Time{}, 0
 	m.state, m.ip, m.switched = "idle", "", nil
+	m.blocked = m.global && m.expected.IsValid()
 }
 
 func (m *ispMonitor) activity() ispPick {
@@ -276,7 +290,7 @@ func (m *ispMonitor) activity() ispPick {
 		return ispPick{}
 	}
 	m.lastTraffic = time.Now()
-	return ispPick{name: m.selector.Now(), revision: m.revision}
+	return ispPick{name: m.selector.Now(), revision: m.revision, blocked: m.blocked}
 }
 
 func (m *ispMonitor) connected(pick ispPick) {
@@ -288,13 +302,14 @@ func (m *ispMonitor) connected(pick ispPick) {
 		m.mu.Unlock()
 		return
 	}
-	checkRecovered := m.state == "down" && m.expected.IsValid()
-	if m.state == "idle" || (m.state == "down" && !checkRecovered) {
+	check := m.state == "down" && (m.global || m.expected.IsValid()) ||
+		m.global && m.state == "idle"
+	if !check && (m.state == "idle" || m.state == "down") {
 		m.state = "healthy"
 		m.backoff, m.nextProbe = 0, time.Time{}
 	}
 	m.mu.Unlock()
-	if checkRecovered {
+	if check {
 		m.request(pick, false)
 	}
 }
@@ -350,7 +365,7 @@ func (m *ispMonitor) request(pick ispPick, periodic bool) {
 
 func (m *ispMonitor) recover(ctx context.Context, pick ispPick, current C.Proxy, candidates []C.Proxy, expected netip.Addr, periodic bool) {
 	if current != nil {
-		result, err := m.probe(ctx, current, periodic || expected.IsValid())
+		result, err := m.probe(ctx, current, m.global || periodic || expected.IsValid())
 		if err == nil && matchesISPAddress(result.ip, expected) {
 			m.finish(ctx, pick, current.Name(), result.ip)
 			return
@@ -367,7 +382,7 @@ func (m *ispMonitor) recover(ctx context.Context, pick ispPick, current C.Proxy,
 		results := make(chan option, len(batch))
 		for _, proxy := range batch {
 			go func() {
-				result, err := m.probe(ctx, proxy, false)
+				result, err := m.probe(ctx, proxy, m.global)
 				if err != nil {
 					results <- option{}
 					return
@@ -394,8 +409,12 @@ func (m *ispMonitor) recover(ctx context.Context, pick ispPick, current C.Proxy,
 			if ctx.Err() != nil {
 				return
 			}
-			ip := ""
-			if expected.IsValid() {
+			ip := result.probe.ip
+			if m.global {
+				if !matchesISPAddress(ip, expected) {
+					continue
+				}
+			} else if expected.IsValid() {
 				proof, err := m.probe(ctx, result.proxy, true)
 				if err != nil || !matchesISPAddress(proof.ip, expected) {
 					continue
@@ -438,6 +457,7 @@ func (m *ispMonitor) finish(ctx context.Context, pick ispPick, choice, ip string
 		m.backoff = min(ispMaxBackoff, max(ispInitialBackoff, 2*m.backoff))
 		m.nextProbe = time.Now().Add(m.backoff)
 		m.state, m.ip = "down", ""
+		m.blocked = m.global
 		return
 	}
 	if choice != pick.name {
@@ -453,12 +473,15 @@ func (m *ispMonitor) finish(ctx context.Context, pick ispPick, choice, ip string
 	m.backoff = 0
 	m.nextProbe = time.Now().Add(ispHealthyHold)
 	m.state, m.ip = "healthy", ip
+	m.blocked = false
 }
 
 func (m *ispMonitor) status() map[string]any {
+	selectMu.Lock()
+	defer selectMu.Unlock()
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return map[string]any{"state": m.state, "ip": m.ip, "switch": m.switched}
+	return map[string]any{"state": m.state, "ip": m.ip, "switch": m.switched, "node": m.selector.Now()}
 }
 
 func (m *ispMonitor) probeNode(ctx context.Context, node C.Proxy, readIP bool) (ispProbeResult, error) {

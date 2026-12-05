@@ -124,7 +124,7 @@ func handleShutdown() {
 
 	configMu.Lock()
 	setRunning(false)
-	installISPMonitor(nil)
+	installISPMonitor(nil, nil)
 	listener.StopListener()
 	stopISPListener()
 	updater.StopGeoUpdater()
