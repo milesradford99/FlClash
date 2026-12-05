@@ -30,6 +30,24 @@ void main() {
     expect(app.rules.last, endsWith('(NETWORK,TCP)),$sharedIspOutbound'));
   });
 
+  test('direct routes match TCP and UDP and retain legacy settings', () {
+    const app = ManagedIspApplication(
+      name: 'Client',
+      path: '/Applications/Client.app',
+      bundle: true,
+    );
+    final direct = app.withRoute(ManagedIspRoute.direct);
+    expect(direct.rules.single, endsWith('),$sharedDirectOutbound'));
+    expect(direct.rules.single, isNot(contains('NETWORK')));
+    expect(ManagedIspApplication.fromJson(direct.toJson()).route, direct.route);
+    final legacy = app.toJson()..remove('route');
+    expect(ManagedIspApplication.fromJson(legacy).route, ManagedIspRoute.isp);
+    legacy['enabled'] = false;
+    final disabled = ManagedIspApplication.fromJson(legacy);
+    expect(disabled.route, ManagedIspRoute.subscription);
+    expect(disabled.rules, isEmpty);
+  });
+
   test(
     'an executable uses an exact path and safely encodes rule delimiters',
     () {
@@ -45,7 +63,9 @@ void main() {
         contains(r'^/opt/Client\x20\x28Test\x29\x2c\x201\z'),
       );
       expect(
-        ManagedIspApplication.fromJson(app.withEnabled(false).toJson()).enabled,
+        ManagedIspApplication.fromJson(
+          app.withRoute(ManagedIspRoute.subscription).toJson(),
+        ).enabled,
         isFalse,
       );
     },

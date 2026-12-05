@@ -1,17 +1,21 @@
 import 'package:fl_clash/features/managed_isp/profile.dart';
 
+enum ManagedIspRoute { isp, direct, subscription }
+
 class ManagedIspApplication {
   const ManagedIspApplication({
     required this.name,
     required this.path,
     required this.bundle,
-    this.enabled = true,
+    this.route = ManagedIspRoute.isp,
   });
 
   final String name;
   final String path;
   final bool bundle;
-  final bool enabled;
+  final ManagedIspRoute route;
+
+  bool get enabled => route != ManagedIspRoute.subscription;
 
   static ManagedIspApplication fromJson(Map<dynamic, dynamic> json) {
     final name = json['name'];
@@ -30,7 +34,14 @@ class ManagedIspApplication {
       name: name,
       path: path,
       bundle: bundle,
-      enabled: json['enabled'] != false,
+      route: switch (json['route']) {
+        'direct' => ManagedIspRoute.direct,
+        'subscription' => ManagedIspRoute.subscription,
+        _ =>
+          json['enabled'] != false
+              ? ManagedIspRoute.isp
+              : ManagedIspRoute.subscription,
+      },
     );
   }
 
@@ -39,14 +50,16 @@ class ManagedIspApplication {
     'path': path,
     'bundle': bundle,
     'enabled': enabled,
+    'route': route.name,
   };
 
-  ManagedIspApplication withEnabled(bool value) => ManagedIspApplication(
-    name: name,
-    path: path,
-    bundle: bundle,
-    enabled: value,
-  );
+  ManagedIspApplication withRoute(ManagedIspRoute value) =>
+      ManagedIspApplication(
+        name: name,
+        path: path,
+        bundle: bundle,
+        route: value,
+      );
 
   String get _matchPath => bundle ? '$path/Contents/' : path;
 
@@ -69,9 +82,13 @@ class ManagedIspApplication {
     final process = '(PROCESS-PATH-REGEX,$_pattern)';
     const local =
         '(OR,((IN-TYPE,TUN),(SRC-IP-CIDR,127.0.0.0/8),(SRC-IP-CIDR,::1/128)))';
-    return [
-      'AND,($local,$process,(NETWORK,UDP)),REJECT',
-      'AND,($local,$process,(NETWORK,TCP)),$sharedIspOutbound',
-    ];
+    return switch (route) {
+      ManagedIspRoute.isp => [
+        'AND,($local,$process,(NETWORK,UDP)),REJECT',
+        'AND,($local,$process,(NETWORK,TCP)),$sharedIspOutbound',
+      ],
+      ManagedIspRoute.direct => ['AND,($local,$process),$sharedDirectOutbound'],
+      ManagedIspRoute.subscription => [],
+    };
   }
 }

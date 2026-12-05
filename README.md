@@ -26,11 +26,11 @@ A fork of [FlClash](https://github.com/chen08209/FlClash) with fixed ISP routing
 
 ## Fixed ISP on macOS
 
-One Mihomo Core runs TUN. Regular apps follow the subscription rules. Chrome spaces opened from FlClash ISP and matched TCP connections from selected apps use VPN → SOCKS5 ISP. Both routes share one VPN node selection.
+One Mihomo Core runs TUN. Regular apps follow the subscription rules. Chrome spaces and selected apps can use fixed ISP or the local network directly. Fixed ISP and regular VPN routes share one VPN node selection.
 
 1. Quit upstream FlClash and stop its TUN if it is running. Open `FlClash ISP.app` and choose **Profiles → Add → Set up VPN and fixed ISP**.
 2. Paste an HTTPS subscription link and a `socks5://user:password@host:port` connection string. You can also enter the expected public exit IP.
-3. Use **Open Chrome with fixed ISP** to choose a separate Chrome space, or open **Selected apps** to add a local app. Complete the macOS TUN authorization prompt.
+3. Open **App routing** from the fixed ISP profile card. Create a Chrome space or add an app, choose its route, and complete the macOS TUN authorization prompt.
 
 When the ISP fails, new fixed ISP connections can use another healthy VPN node with the same ISP. If all candidates fail, those connections fail without falling back to plain VPN. An automatic switch leaves existing connections open. Scheduled checks are off by default. When enabled, the default interval is 120 seconds and can be changed in **Link check settings**.
 

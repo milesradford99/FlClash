@@ -4167,9 +4167,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get managedIspWaiting => '고정 출구 대기 중';
 
   @override
-  String get ispDiagOpenIspChrome => '고정 ISP로 Chrome 열기';
-
-  @override
   String get ispDiagNewChromeSpace => '새 공간';
 
   @override
@@ -4207,7 +4204,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ispAppsWaiting => '앱 연결 대기 중';
 
   @override
-  String get ispAppsMatched => '고정 ISP 사용 중';
+  String get ispRoutingPage => '앱 라우팅';
+
+  @override
+  String get ispChromeCloseBeforeChange =>
+      '경로를 바꾸기 전에 이 Chrome 공간의 창을 모두 닫으세요.';
+
+  @override
+  String get ispRouteTitle => '네트워크 경로';
+
+  @override
+  String get ispRouteFixed => '고정 ISP';
+
+  @override
+  String get ispRouteDirect => '로컬 직접 연결';
+
+  @override
+  String get ispRouteSubscription => '구독 규칙 따르기';
+
+  @override
+  String get ispDiagChromeSpaces => 'Chrome 공간';
+
+  @override
+  String get ispDiagDirectUnavailable =>
+      '로컬 직접 연결을 사용할 수 없습니다. 17891 포트를 확인하세요.';
+
+  @override
+  String get ispAppsMatched => '경로 사용 중';
 
   @override
   String get ispAppsNeedsTun => 'TUN 시작 대기 중';
@@ -4223,10 +4246,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ispDiagDuplicateChromeSpace => '같은 이름의 공간이 있습니다.';
-
-  @override
-  String get ispDiagChromeIsolation =>
-      '각 공간은 탭, 로그인 및 쿠키를 별도로 저장하며 현재 고정 ISP를 사용합니다.';
 
   @override
   String get ispDiagChromeAvailable => '설치됨';

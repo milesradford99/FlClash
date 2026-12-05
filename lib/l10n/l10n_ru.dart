@@ -4297,9 +4297,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get managedIspWaiting => 'Ожидание постоянного выхода';
 
   @override
-  String get ispDiagOpenIspChrome => 'Открыть Chrome через фиксированный ISP';
-
-  @override
   String get ispDiagNewChromeSpace => 'Создать пространство';
 
   @override
@@ -4339,7 +4336,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ispAppsWaiting => 'Ожидание подключения';
 
   @override
-  String get ispAppsMatched => 'Используется фиксированный ISP';
+  String get ispRoutingPage => 'Маршруты приложений';
+
+  @override
+  String get ispChromeCloseBeforeChange =>
+      'Закройте все окна этого пространства Chrome перед сменой маршрута.';
+
+  @override
+  String get ispRouteTitle => 'Маршрут трафика';
+
+  @override
+  String get ispRouteFixed => 'Фиксированный ISP';
+
+  @override
+  String get ispRouteDirect => 'Локальное прямое подключение';
+
+  @override
+  String get ispRouteSubscription => 'По правилам подписки';
+
+  @override
+  String get ispDiagChromeSpaces => 'Пространства Chrome';
+
+  @override
+  String get ispDiagDirectUnavailable =>
+      'Локальное прямое подключение недоступно. Проверьте порт 17891.';
+
+  @override
+  String get ispAppsMatched => 'Маршрут используется';
 
   @override
   String get ispAppsNeedsTun => 'Ожидание TUN';
@@ -4358,10 +4381,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ispDiagDuplicateChromeSpace =>
       'Пространство с таким именем уже есть.';
-
-  @override
-  String get ispDiagChromeIsolation =>
-      'У каждого пространства свои вкладки, входы и файлы cookie. Все используют текущего фиксированного интернет-провайдера.';
 
   @override
   String get ispDiagChromeAvailable => 'Установлен';

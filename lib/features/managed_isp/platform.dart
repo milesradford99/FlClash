@@ -75,11 +75,15 @@ class ManagedIspPlatform {
     return data == null ? null : ManagedIspApplication.fromJson(data);
   }
 
-  Future<void> saveIspChromeSpace({String? id, required String name}) =>
-      _channel.invokeMethod<void>('saveIspChromeSpace', {
-        'id': ?id,
-        'name': name,
-      });
+  Future<void> saveIspChromeSpace({
+    String? id,
+    required String name,
+    required ManagedIspRoute route,
+  }) => _channel.invokeMethod<void>('saveIspChromeSpace', {
+    'id': ?id,
+    'name': name,
+    'route': route.name,
+  });
 
   Future<void> openBrowserProbe(String html, String directory) =>
       _channel.invokeMethod<void>('openBrowserProbe', {

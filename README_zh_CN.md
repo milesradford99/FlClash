@@ -26,11 +26,11 @@
 
 ## macOS 固定 ISP
 
-一个 Mihomo Core 同时运行 TUN 和固定 ISP 分流。普通应用按订阅规则走 VPN、直连或拒绝。由 FlClash ISP 打开的 Chrome 空间和命中的指定应用 TCP 连接走 VPN → SOCKS5 ISP。两条路径共用一个 VPN 节点选项。
+一个 Mihomo Core 同时运行 TUN 和固定 ISP 分流。普通应用按订阅规则走 VPN、直连或拒绝。Chrome 空间和指定应用可以挑选「固定 ISP」或「本地直连」。固定 ISP 和普通 VPN 路径共用一个 VPN 节点选项。
 
 1. 先退出原版 FlClash 并停止它的 TUN。打开 `FlClash ISP.app`，进入「配置 → 添加 → 配置 VPN 和固定 ISP」。
 2. 粘贴 HTTPS 订阅和 `socks5://user:password@host:port` 连接串，可选填预期公网出口 IP。
-3. 点「用固定 ISP 打开 Chrome」选择独立浏览空间，或进入「检查 macOS 和 Chrome → 指定应用」添加本机应用。按 macOS 提示完成 TUN 授权。
+3. 从固定 ISP 配置卡片打开「网络分流」。新建 Chrome 空间或添加指定应用，选择线路并按 macOS 提示完成 TUN 授权。
 
 固定 ISP 链路确认故障后，Core 会分批寻找可经同一个 ISP 出口的 VPN 节点。全部失败时，固定 ISP 连接报错并进入冷却。普通应用继续按订阅分流，自动切换保留已建立的连接。「链路检查设置」里的定时检查默认关闭，开启后的默认间隔是 120 秒，可手动调整。
 

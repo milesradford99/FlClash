@@ -59,13 +59,14 @@ func handleISPStatus() map[string]any {
 		"native_dns": tun.DNSMode == "native" && tun.StrictRoute &&
 			len(tun.DNSHijack) == 2 && slices.Contains(tun.DNSHijack, "any:53") &&
 			slices.Contains(tun.DNSHijack, "tcp://any:53"),
-		"mixed_port":  listener.GetPorts().MixedPort,
-		"chrome_isp":  ispListener != nil,
-		"isp_health":  health,
-		"tun_running": isRunning.Load() && listener.GetTunConf().Enable,
-		"allow_lan":   cfg.General.AllowLan,
-		"ipv6":        cfg.General.IPv6,
-		"has_hosts":   cfg.Hosts != nil,
+		"mixed_port":    listener.GetPorts().MixedPort,
+		"chrome_isp":    ispListener != nil,
+		"chrome_direct": chromeDirectListener != nil,
+		"isp_health":    health,
+		"tun_running":   isRunning.Load() && listener.GetTunConf().Enable,
+		"allow_lan":     cfg.General.AllowLan,
+		"ipv6":          cfg.General.IPv6,
+		"has_hosts":     cfg.Hosts != nil,
 	}
 }
 

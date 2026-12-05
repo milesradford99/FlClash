@@ -4091,9 +4091,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get managedIspWaiting => '固定出口を待機中';
 
   @override
-  String get ispDiagOpenIspChrome => '固定 ISP で Chrome を開く';
-
-  @override
   String get ispDiagNewChromeSpace => 'スペースを作成';
 
   @override
@@ -4130,7 +4127,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ispAppsWaiting => 'アプリの接続を待機中';
 
   @override
-  String get ispAppsMatched => '固定 ISP を使用中';
+  String get ispRoutingPage => 'アプリのルーティング';
+
+  @override
+  String get ispChromeCloseBeforeChange =>
+      '経路を変更する前に、この Chrome スペースのウィンドウをすべて閉じてください。';
+
+  @override
+  String get ispRouteTitle => '通信経路';
+
+  @override
+  String get ispRouteFixed => '固定 ISP';
+
+  @override
+  String get ispRouteDirect => 'ローカル直接接続';
+
+  @override
+  String get ispRouteSubscription => 'サブスクリプションに従う';
+
+  @override
+  String get ispDiagChromeSpaces => 'Chrome スペース';
+
+  @override
+  String get ispDiagDirectUnavailable =>
+      'ローカル直接接続を使用できません。ポート 17891 を確認してください。';
+
+  @override
+  String get ispAppsMatched => '経路を使用中';
 
   @override
   String get ispAppsNeedsTun => 'TUN の起動を待機中';
@@ -4146,10 +4169,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ispDiagDuplicateChromeSpace => '同じ名前のスペースがあります。';
-
-  @override
-  String get ispDiagChromeIsolation =>
-      'スペースごとにタブ、ログイン状態、Cookie を保存し、現在の固定 ISP を使用します。';
 
   @override
   String get ispDiagChromeAvailable => 'インストール済み';

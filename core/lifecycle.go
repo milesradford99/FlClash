@@ -91,9 +91,10 @@ func updateListeners(cfg *config.Config) {
 	}
 	general := cfg.General
 	inbounds := cfg.Listeners
-	if _, reserved := inbounds[ispInboundName]; reserved {
+	if inbounds[ispInboundName] != nil || inbounds[chromeDirectInbound] != nil {
 		inbounds = maps.Clone(inbounds)
 		delete(inbounds, ispInboundName)
+		delete(inbounds, chromeDirectInbound)
 	}
 	listener.PatchInboundListeners(inbounds, tunnel.Tunnel, true)
 	updateISPListener(cfg)

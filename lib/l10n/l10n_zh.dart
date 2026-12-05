@@ -4042,9 +4042,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managedIspWaiting => '等待固定出口';
 
   @override
-  String get ispDiagOpenIspChrome => '用固定 ISP 打开 Chrome';
-
-  @override
   String get ispDiagNewChromeSpace => '新建空间';
 
   @override
@@ -4081,7 +4078,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ispAppsWaiting => '等待应用连接';
 
   @override
-  String get ispAppsMatched => '已命中固定 ISP';
+  String get ispRoutingPage => '网络分流';
+
+  @override
+  String get ispChromeCloseBeforeChange => '请关闭此 Chrome 空间的所有窗口，再修改线路。';
+
+  @override
+  String get ispRouteTitle => '网络线路';
+
+  @override
+  String get ispRouteFixed => '固定 ISP';
+
+  @override
+  String get ispRouteDirect => '本地直连';
+
+  @override
+  String get ispRouteSubscription => '按订阅分流';
+
+  @override
+  String get ispDiagChromeSpaces => 'Chrome 空间';
+
+  @override
+  String get ispDiagDirectUnavailable => '本地直连入口不可用，请检查 17891 端口。';
+
+  @override
+  String get ispAppsMatched => '已命中线路';
 
   @override
   String get ispAppsNeedsTun => '等待启动 TUN';
@@ -4097,9 +4118,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ispDiagDuplicateChromeSpace => '已有同名空间。';
-
-  @override
-  String get ispDiagChromeIsolation => '各空间分别保存标签页、登录和 Cookie，共用当前固定 ISP。';
 
   @override
   String get ispDiagChromeAvailable => '已安装';

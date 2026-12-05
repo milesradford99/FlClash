@@ -4346,9 +4346,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get managedIspWaiting => 'Esperando la salida fija';
 
   @override
-  String get ispDiagOpenIspChrome => 'Abrir Chrome con ISP fijo';
-
-  @override
   String get ispDiagNewChromeSpace => 'Nuevo espacio';
 
   @override
@@ -4388,7 +4385,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ispAppsWaiting => 'Esperando una conexión';
 
   @override
-  String get ispAppsMatched => 'Usa el ISP fijo';
+  String get ispRoutingPage => 'Enrutamiento de aplicaciones';
+
+  @override
+  String get ispChromeCloseBeforeChange =>
+      'Cierra todas las ventanas de este espacio de Chrome antes de cambiar su ruta.';
+
+  @override
+  String get ispRouteTitle => 'Ruta del tráfico';
+
+  @override
+  String get ispRouteFixed => 'ISP fijo';
+
+  @override
+  String get ispRouteDirect => 'Conexión local directa';
+
+  @override
+  String get ispRouteSubscription => 'Según la suscripción';
+
+  @override
+  String get ispDiagChromeSpaces => 'Espacios de Chrome';
+
+  @override
+  String get ispDiagDirectUnavailable =>
+      'La conexión local directa no está disponible. Comprueba el puerto 17891.';
+
+  @override
+  String get ispAppsMatched => 'Ruta en uso';
 
   @override
   String get ispAppsNeedsTun => 'Esperando TUN';
@@ -4406,10 +4429,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ispDiagDuplicateChromeSpace => 'Ya hay un espacio con ese nombre.';
-
-  @override
-  String get ispDiagChromeIsolation =>
-      'Cada espacio guarda sus pestañas, sesiones y cookies por separado y usa el ISP fijo actual.';
 
   @override
   String get ispDiagChromeAvailable => 'Instalado';
