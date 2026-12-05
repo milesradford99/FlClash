@@ -1,0 +1,44 @@
+name: iOS ISP build
+
+on:
+  push:
+    branches: [feat/ios-fixed-isp]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/ios-isp.yaml
+      - ios/**
+      - core/iosbridge/**
+      - core/fixed_isp_packet.go
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.1'
+          cache-dependency-path: core/go.sum
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Test iOS profile compilation
+        working-directory: core
+        run: go test -tags 'with_gvisor isp_packetflow' ./iosbridge
+      - name: Generate the Xcode project
+        env:
+          ISP_IOS_TARGETS: iossimulator
+        run: ios/build.sh
+      - name: Build the app and Packet Tunnel extension
+        run: |
+          xcodebuild -project ios/FlClashISP.xcodeproj -scheme FlClashISP \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build

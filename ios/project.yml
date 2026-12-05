@@ -1,0 +1,64 @@
+name: FlClashISP
+options:
+  deploymentTarget:
+    iOS: '16.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    MARKETING_VERSION: '0.9.5'
+    CURRENT_PROJECT_VERSION: '1'
+    CODE_SIGN_STYLE: Automatic
+targets:
+  FlClashISP:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.milesradford99.flclash.isp.ios
+        PRODUCT_NAME: FlClashISP
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: FlClash ISP
+        UILaunchScreen: {}
+        ISPKeychainGroup: $(AppIdentifierPrefix)com.milesradford99.flclash.isp.ios.shared
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
+        keychain-access-groups: ['$(AppIdentifierPrefix)com.milesradford99.flclash.isp.ios.shared']
+    dependencies:
+      - framework: Frameworks/Iosbridge.xcframework
+        embed: false
+      - target: PacketTunnel
+        embed: true
+  PacketTunnel:
+    type: app-extension
+    platform: iOS
+    sources: [Tunnel, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.milesradford99.flclash.isp.ios.PacketTunnel
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Tunnel/Info.plist
+      properties:
+        ISPKeychainGroup: $(AppIdentifierPrefix)com.milesradford99.flclash.isp.ios.shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    entitlements:
+      path: Tunnel/Tunnel.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
+        keychain-access-groups: ['$(AppIdentifierPrefix)com.milesradford99.flclash.isp.ios.shared']
+    dependencies:
+      - framework: Frameworks/Iosbridge.xcframework
+        embed: false
+schemes:
+  FlClashISP:
+    build:
+      targets:
+        FlClashISP: all
