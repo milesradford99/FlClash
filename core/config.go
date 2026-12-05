@@ -104,16 +104,16 @@ func handleDecryptConfig(params DecryptConfigParams) (string, error) {
 // policy answers by killing the process rather than with EPERM.
 var systemTimeWritable = runtime.GOOS != "android"
 
-func loadConfig(path string) (*config.Config, error) {
+func loadConfig(path string) (*config.Config, []byte, error) {
 	buf, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	cfg, err := executor.ParseWithBytes(buf)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return withPlatformLimits(cfg), nil
+	return withPlatformLimits(cfg), buf, nil
 }
 
 func withPlatformLimits(cfg *config.Config) *config.Config {
@@ -128,10 +128,11 @@ func runningConfigPath() string {
 	return filepath.Join(constant.Path.HomeDir(), "config.yaml")
 }
 
-func loadSetupConfig(params *SetupParams) (*config.Config, error) {
+func loadSetupConfig(params *SetupParams) (*config.Config, []byte, error) {
 	path := runningConfigPath()
 	if params.Base != nil {
-		return loadConfigWithBase(params.Base, path)
+		cfg, err := loadConfigWithBase(params.Base, path)
+		return cfg, nil, err
 	}
 	return loadConfig(path)
 }
@@ -142,7 +143,13 @@ func applyConfig(params *SetupParams) error {
 	defer configMu.Unlock()
 
 	applyOptions(params.Options)
-	cfg, err := loadSetupConfig(params)
+	cfg, buf, err := loadSetupConfig(params)
+	if err == nil && params.AndroidFixedISP != nil && isGlobalISPConfig(cfg) != *params.AndroidFixedISP {
+		return &MethodError{Code: "config_rejected", Message: "saved VPN mode does not match the active profile"}
+	}
+	if err != nil && (params.AndroidFixedISP != nil && *params.AndroidFixedISP || isGlobalISPConfig(currentConfig)) {
+		return &MethodError{Code: "config_rejected", Message: err.Error()}
+	}
 	if err != nil {
 		// The fallback is what keeps the listeners serving while the host
 		// reports the error, but it applies a config with no proxies in it.
@@ -162,7 +169,7 @@ func applyConfig(params *SetupParams) error {
 
 	currentConfig = cfg
 	installChromeDirect(cfg)
-	installISPMonitor(cfg)
+	installISPMonitor(cfg, buf)
 	hub.ApplyConfig(cfg)
 	currentRuleTable.observe()
 	patchSelectGroup(params.SelectedMap)
@@ -184,6 +191,9 @@ func updateConfig(params *UpdateParams) error {
 	defer configMu.Unlock()
 	if currentConfig == nil {
 		return errConfigNotApplied
+	}
+	if isGlobalISPConfig(currentConfig) {
+		return nil
 	}
 
 	general := currentConfig.General

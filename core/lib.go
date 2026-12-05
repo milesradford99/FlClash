@@ -259,6 +259,9 @@ func StartTun(callbacks TunCallbacks, fd int, stack, address, dns, options strin
 		handleResetConnections()
 		bumpRouteEpoch()
 	}
+	if monitor := activeISPMonitor.Load(); monitor != nil && monitor.global {
+		monitor.request(monitor.activity(), false)
+	}
 	return true
 }
 
@@ -280,6 +283,10 @@ func QuickSetup(initParamsString, setupParamsString string, answer func(string))
 		if err := json.Unmarshal([]byte(setupParamsString), setupParams); err != nil {
 			answer(err.Error())
 			return
+		}
+		if setupParams.AndroidFixedISP == nil {
+			enabled := false
+			setupParams.AndroidFixedISP = &enabled
 		}
 		setRunning(true)
 		if err := handleSetupConfig(setupParams); err != nil {

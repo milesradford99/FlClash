@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -12,6 +14,41 @@ import (
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	C "github.com/metacubex/mihomo/constant"
 )
+
+func TestGlobalISPConfigUsesMonitorWithoutChromeListener(t *testing.T) {
+	home := t.TempDir()
+	previousHome := C.Path.HomeDir()
+	defer C.SetHomeDir(previousHome)
+	C.SetHomeDir(home)
+	previousMonitor := activeISPMonitor.Swap(nil)
+	defer activeISPMonitor.Store(previousMonitor)
+	path := filepath.Join(home, "config.yaml")
+	if err := os.WriteFile(path, []byte(`
+mode: rule
+proxies:
+  - {name: vpn, type: socks5, server: 192.0.2.1, port: 1080}
+  - {name: __flclash_isp_exit__, type: socks5, server: 192.0.2.2, port: 1080, udp: false, dialer-proxy: FlClash Shared VPN, x-flclash-expected-ip: 203.0.113.20}
+proxy-groups:
+  - {name: FlClash Shared VPN, type: select, proxies: [vpn], empty-fallback: REJECT}
+rules:
+  - MATCH,__flclash_isp_exit__
+`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, source, err := loadSetupConfig(&SetupParams{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !isGlobalISPConfig(cfg) {
+		t.Fatal("the catch-all fixed exit was not recognized")
+	}
+	installISPMonitor(cfg, source)
+	m := activeISPMonitor.Load()
+	if m == nil || !m.global || m.expected.String() != "203.0.113.20" {
+		t.Fatal("monitor did not start with the expected exit from the profile")
+	}
+	m.pause()
+}
 
 func testISPMonitor(t *testing.T, nodes ...string) *ispMonitor {
 	t.Helper()
@@ -67,6 +104,33 @@ func TestISPMonitorChoosesFirstHealthyBatchWithExpectedExit(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	t.Fatalf("no recovery recorded: %v", m.status())
+}
+
+func TestGlobalISPMonitorBlocksUntilExpectedExitAndOnTotalFailure(t *testing.T) {
+	m := testISPMonitor(t, "a", "b")
+	m.global = true
+	m.resetChoice()
+	m.probe = func(_ context.Context, _ C.Proxy, readIP bool) (ispProbeResult, error) {
+		if !readIP {
+			t.Error("global probe did not check the observed exit")
+		}
+		return ispProbeResult{ip: "203.0.113.21"}, nil
+	}
+	exit := observedISP{monitor: m}
+	if _, err := exit.DialContext(context.Background(), nil); err == nil {
+		t.Fatal("unverified exit accepted a connection")
+	}
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if m.status()["state"] == "down" {
+			if !m.activity().blocked {
+				t.Fatal("all candidates failed, but the exit is still open")
+			}
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatalf("no failure recorded: %v", m.status())
 }
 
 func TestISPMonitorDoesNotOverwriteManualSelectionDuringProbe(t *testing.T) {

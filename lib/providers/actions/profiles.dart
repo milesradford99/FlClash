@@ -57,7 +57,8 @@ class ProfilesAction extends _$ProfilesAction {
 
   Future<int> createManagedIsp(ManagedIspProfile input) {
     return _managedWork.run(() async {
-      if (!system.isMacOS || ref.read(safeModeProvider)) {
+      if ((!system.isMacOS && !system.isAndroid) ||
+          ref.read(safeModeProvider)) {
         throw StateError('Managed ISP is unavailable in this build.');
       }
       final profiles = ref.read(profilesProvider);
@@ -86,7 +87,7 @@ class ProfilesAction extends _$ProfilesAction {
       final managed =
           existing ??
           Profile.normal(
-            label: managedIspSystemProtection
+            label: system.isAndroid || managedIspSystemProtection
                 ? currentAppLocalizations.managedIspMode
                 : currentAppLocalizations.managedIspLocalMode,
           ).copyWith(url: managedIspUrl(source.id), autoUpdate: false);
@@ -96,10 +97,10 @@ class ProfilesAction extends _$ProfilesAction {
       var stored = false;
       try {
         final raw = await _core.readConfig(staged.id);
-        final pins = managedIspSystemProtection
+        final pins = (system.isAndroid || managedIspSystemProtection)
             ? await input.resolve(raw)
             : const <String, List<String>>{};
-        _validateManagedSource(input, raw, pins);
+        await _validateManagedSource(input, raw, pins);
         final marker = await managed.file;
         await marker.writeAsStringAtomically('rules: [ "MATCH,REJECT" ]\n');
         final digest = await fileSha256(sourceFile.path);
@@ -139,7 +140,9 @@ class ProfilesAction extends _$ProfilesAction {
         provider.put(newSource);
         provider.put(newManaged);
         if (ref.read(currentProfileIdProvider) == null) {
-          ref.read(currentProfileIdProvider.notifier).value = newSource.id;
+          ref.read(currentProfileIdProvider.notifier).value = system.isAndroid
+              ? newManaged.id
+              : newSource.id;
         }
         return newManaged.id;
       } catch (_) {
@@ -151,12 +154,24 @@ class ProfilesAction extends _$ProfilesAction {
     });
   }
 
-  void _validateManagedSource(
+  Future<void> _validateManagedSource(
     ManagedIspProfile input,
     Map<String, dynamic> raw,
     Map<String, List<String>> pins,
-  ) {
-    if (managedIspSystemProtection) {
+  ) async {
+    if (system.isAndroid) {
+      final config = input.mobileConfig(
+        raw,
+        pins,
+        mixedPort: managedIspLocalPort,
+      );
+      final proxies = (config['proxies'] as List).cast<Map<String, dynamic>>();
+      if ((await _core.validateProxies(proxies)).isNotEmpty) {
+        throw const FormatException(
+          'The subscription contains an invalid VPN node.',
+        );
+      }
+    } else if (managedIspSystemProtection) {
       input.protectedConfig(
         raw,
         pins,
@@ -201,7 +216,7 @@ class ProfilesAction extends _$ProfilesAction {
     int maxBytes = 65536,
     String? accept,
   }) async {
-    final port = managedIspSystemProtection
+    final port = managedIspSystemProtection && !system.isAndroid
         ? ref.read(patchClashConfigProvider).mixedPort
         : managedIspLocalPort;
     if (protected && !isUsableMixedPort(port)) {
@@ -276,11 +291,14 @@ class ProfilesAction extends _$ProfilesAction {
 
   Future<String> verifyManagedIsp(Profile profile) async {
     if (!_isManagedRunning(profile.id) ||
-        managedIspSystemProtection &&
+        !system.isAndroid &&
+            managedIspSystemProtection &&
             await _protection.protectedProfile != profile.id) {
       throw StateError('The fixed ISP profile is not running.');
     }
-    if (!managedIspSystemProtection &&
+    if (system.isAndroid) {
+      await _requireMobileIspListener();
+    } else if (!managedIspSystemProtection &&
         (await _core.getIspStatus())['chrome_isp'] != true) {
       throw StateError('The Chrome ISP listener is not available.');
     }
@@ -320,7 +338,9 @@ class ProfilesAction extends _$ProfilesAction {
       final current = ref.read(currentProfileProvider);
       final managed = managedIspSourceId(target?.url ?? '');
       final previousManaged = managedIspSourceId(current?.url ?? '');
-      if (managed == null && (!system.isMacOS || ref.read(safeModeProvider))) {
+      if (managed == null &&
+          ((!system.isMacOS && !system.isAndroid) ||
+              ref.read(safeModeProvider))) {
         ref.read(currentProfileIdProvider.notifier).value = id;
         return;
       }
@@ -330,9 +350,11 @@ class ProfilesAction extends _$ProfilesAction {
         return;
       }
       if (managed != null &&
-          (!system.isMacOS ||
+          ((!system.isMacOS && !system.isAndroid) ||
               ref.read(safeModeProvider) ||
-              managedIspSystemProtection && !await _protection.available)) {
+              system.isMacOS &&
+                  managedIspSystemProtection &&
+                  !await _protection.available)) {
         throw StateError(currentAppLocalizations.managedIspUnavailable);
       }
       final setup = ref.read(setupActionProvider.notifier);
@@ -352,11 +374,15 @@ class ProfilesAction extends _$ProfilesAction {
         final started = await setup.setRunning(true, initialize: true);
         if (!started) {
           throw StateError(
-            managedIspSystemProtection
+            system.isAndroid
+                ? currentAppLocalizations.ispMonitorDown
+                : managedIspSystemProtection
                 ? currentAppLocalizations.managedIspBlocked
                 : currentAppLocalizations.managedIspLocalFailed,
           );
         }
+      } else if (system.isAndroid) {
+        await setup.fullSetup();
       } else {
         await setup.setRunning(true, initialize: true);
       }
@@ -369,13 +395,26 @@ class ProfilesAction extends _$ProfilesAction {
     if (source != null) await updateProfile(source, showLoading: true);
   }
 
+  Future<ManagedIspProfile> readManagedIsp(Profile profile) async {
+    final source = ref
+        .read(profilesProvider)
+        .getProfile(managedIspSourceId(profile.url));
+    final data = await _protection.load(profile.id);
+    if (source == null || data == null) {
+      throw StateError(currentAppLocalizations.managedIspSaveFailed);
+    }
+    return ManagedIspProfile.fromStorage(Uri.parse(source.url), data);
+  }
+
   Future<void> _updateManagedSource(Profile source, Profile managed) async {
     await _managedWork.run(() async {
       final active = await _protection.protectedProfile;
       if (active != null && active != managed.id) {
         throw StateError('Another fixed ISP profile is protected.');
       }
-      final viaIsp = active != null;
+      final viaIsp =
+          active != null || system.isAndroid && _isManagedRunning(managed.id);
+      if (system.isAndroid && viaIsp) await _requireMobileIspListener();
       final rawStorage = await _protection.load(managed.id);
       if (rawStorage == null) {
         throw StateError('Fixed ISP credentials are missing.');
@@ -390,14 +429,14 @@ class ProfilesAction extends _$ProfilesAction {
         final raw = await _core.readConfig(staged.id);
         final sourceDigest = await fileSha256((await source.file).path);
         final previous = _managedIspAddresses(rawStorage, sourceDigest);
-        final pins = managedIspSystemProtection
+        final pins = (system.isAndroid || managedIspSystemProtection)
             ? await input.resolve(
                 raw,
                 previous: previous,
                 resolver: viaIsp ? _resolveThroughManagedIsp : null,
               )
             : const <String, List<String>>{};
-        _validateManagedSource(input, raw, pins);
+        await _validateManagedSource(input, raw, pins);
         final latest = ref.read(profilesProvider).getProfile(source.id);
         if (latest == null ||
             latest.url != source.url ||
@@ -431,6 +470,14 @@ class ProfilesAction extends _$ProfilesAction {
         await file.safeDelete();
       }
     });
+  }
+
+  Future<void> _requireMobileIspListener() async {
+    final status = await _core.getIspStatus();
+    if (status['global_isp'] != true ||
+        status['mixed_port'] != managedIspLocalPort) {
+      throw StateError(currentAppLocalizations.managedIspUnavailable);
+    }
   }
 
   void updateCurrentSelectedMap(String groupName, String proxyName) {
@@ -467,7 +514,7 @@ class ProfilesAction extends _$ProfilesAction {
     final profiles = ref.read(profilesProvider);
     final profile = profiles.getProfile(id);
     final source = managedIspSourceId(profile?.url ?? '');
-    if (system.isMacOS && !ref.read(safeModeProvider)) {
+    if ((system.isMacOS || system.isAndroid) && !ref.read(safeModeProvider)) {
       final protected = await _protection.protectedProfile;
       if (protected != null &&
           (protected == id || id == await _protection.protectedSource)) {
@@ -476,7 +523,12 @@ class ProfilesAction extends _$ProfilesAction {
       if (profiles.any((item) => managedIspSourceId(item.url) == id)) {
         throw StateError(currentAppLocalizations.managedIspRemovePairFirst);
       }
-      if (source != null) await _protection.remove(id);
+      if (source != null) {
+        if (system.isAndroid && _isManagedRunning(id)) {
+          await ref.read(setupActionProvider.notifier).setRunning(false);
+        }
+        await _protection.remove(id);
+      }
     }
     await ref.read(profilesProvider.notifier).del(id);
     await clearEffect(id);
@@ -605,7 +657,9 @@ class ProfilesAction extends _$ProfilesAction {
           .read(profilesProvider)
           .where((item) => managedIspSourceId(item.url) == profile.id)
           .firstOrNull;
-      if (system.isMacOS && !ref.read(safeModeProvider) && managed != null) {
+      if ((system.isMacOS || system.isAndroid) &&
+          !ref.read(safeModeProvider) &&
+          managed != null) {
         await _updateManagedSource(profile, managed);
         return;
       }

@@ -5,6 +5,9 @@ import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/features/ip_quality/labels.dart';
+import 'package:fl_clash/features/managed_isp/monitor.dart';
+import 'package:fl_clash/features/managed_isp/platform.dart';
+import 'package:fl_clash/features/managed_isp/profile.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
@@ -32,15 +35,113 @@ const _decorationGrowth = 0.12;
 const _decorationTurn = 2 * math.pi / 12;
 
 /// The address the proxied traffic leaves by, next to the start button.
-class CurrentOutboundCard extends ConsumerStatefulWidget {
+class CurrentOutboundCard extends ConsumerWidget {
   const CurrentOutboundCard({super.key});
 
   @override
-  ConsumerState<CurrentOutboundCard> createState() =>
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(
+      currentProfileProvider.select((profile) {
+        return managedIspSourceId(profile?.url ?? '') == null
+            ? null
+            : profile?.id;
+      }),
+    );
+    return system.isAndroid && profile != null && !ref.watch(safeModeProvider)
+        ? _FixedIspCard(profileId: profile)
+        : const _RegularOutboundCard();
+  }
+}
+
+class _FixedIspCard extends ConsumerWidget {
+  const _FixedIspCard({required this.profileId});
+
+  final int profileId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(isStartProvider);
+    final labels = context.appLocalizations;
+    final metrics = _OutboundMetrics.of(DashboardDensityScope.of(context));
+    return DashboardCard(
+      semanticLabel: labels.managedIspMode,
+      padding: metrics.padding,
+      child: Row(
+        spacing: metrics.gap,
+        children: [
+          Expanded(
+            child: ValueListenableBuilder(
+              valueListenable: managedIspMonitorState,
+              builder: (context, health, _) => ValueListenableBuilder(
+                valueListenable: managedIspExit,
+                builder: (context, exit, _) {
+                  final current = health?.profileId == profileId
+                      ? health
+                      : null;
+                  final ip = exit?.profileId == profileId ? exit?.ip : null;
+                  final status = !running
+                      ? labels.disconnected
+                      : switch (current?.state) {
+                          'down' => labels.ispMonitorDown,
+                          'checking' => labels.ispMonitorChecking,
+                          'healthy' when ip != null => labels.connected,
+                          _ => labels.connecting,
+                        };
+                  final node = current?.node.replaceFirst(
+                    RegExp(r'^VPN / '),
+                    '',
+                  );
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DashboardCardHeader(
+                        glyph: AppGlyphs.status,
+                        title: labels.managedIspMode,
+                      ),
+                      SizedBox(height: metrics.ipTop),
+                      Text(status, style: AppTextStyle.subheadline.of(context)),
+                      if (running && node != null && node.isNotEmpty)
+                        Text(
+                          node,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.footnote.of(context),
+                        ),
+                      if (running && ip != null && current?.state == 'healthy')
+                        Text(ip, style: AppTextStyle.headline.of(context)),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+          SizedBox(
+            width: metrics.buttonSlot,
+            child: Center(
+              child: _StartToggle(
+                size: metrics.buttonSize,
+                enabled: true,
+                running: running,
+                suspended: false,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RegularOutboundCard extends ConsumerStatefulWidget {
+  const _RegularOutboundCard();
+
+  @override
+  ConsumerState<_RegularOutboundCard> createState() =>
       _CurrentOutboundCardState();
 }
 
-class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
+class _CurrentOutboundCardState extends ConsumerState<_RegularOutboundCard> {
   late final OutboundIpProbe _probe;
 
   @override

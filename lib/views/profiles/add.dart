@@ -134,7 +134,7 @@ class AddProfileMenu extends ConsumerWidget {
       context: context,
       builder: (_) => const ManagedIspForm(),
     );
-    if (id == null || !context.mounted) return;
+    if (id == null || !context.mounted || system.isAndroid) return;
     if (!managedIspSystemProtection) {
       await BaseNavigator.push<void>(
         context,
@@ -155,7 +155,8 @@ class AddProfileMenu extends ConsumerWidget {
       targetBuilder: builder,
       popupBuilder: (_) => PopupMenu(
         items: [
-          if (system.isMacOS && !ref.read(safeModeProvider))
+          if ((system.isMacOS || system.isAndroid) &&
+              !ref.read(safeModeProvider))
             PopupMenuItem(
               glyph: AppGlyphs.customize,
               label: appLocalizations.managedIspSetup,

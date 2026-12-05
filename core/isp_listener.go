@@ -57,25 +57,45 @@ func ispListenerOption(cfg *config.Config) (*inbound.MixedOption, bool) {
 		return nil, false
 	}
 	options, ok := listener.Config().(*inbound.MixedOption)
-	exit := cfg.Proxies[ispOutboundName]
-	group, isSelector := cfg.Proxies[ispSharedGroup].Adapter().(*outboundgroup.Selector)
 	if !ok || options.Listen != "127.0.0.1" || options.Port != ispLocalPort ||
 		options.SpecialRules != "" || options.SpecialProxy != ispOutboundName || options.UDP ||
-		exit.Type() != C.Socks5 || exit.SupportUDP() || exit.ProxyInfo().DialerProxy != ispSharedGroup ||
-		!isSelector || group.EmptyFallback().Name() != "REJECT" {
+		ispSelector(cfg) == nil {
 		return nil, false
 	}
+	return options, true
+}
 
+func ispSelector(cfg *config.Config) *outboundgroup.Selector {
+	exit, upstream := cfg.Proxies[ispOutboundName], cfg.Proxies[ispSharedGroup]
+	if exit == nil || upstream == nil || exit.Type() != C.Socks5 ||
+		exit.SupportUDP() || exit.ProxyInfo().DialerProxy != ispSharedGroup {
+		return nil
+	}
+	group, ok := upstream.Adapter().(*outboundgroup.Selector)
+	if !ok || group.EmptyFallback().Name() != "REJECT" {
+		return nil
+	}
 	members := group.GetProxies(false)
 	if len(members) == 0 {
-		return nil, false
+		return nil
 	}
 	for _, proxy := range members {
 		if proxy.Addr() == "" || proxy.ProxyInfo().DialerProxy != "" {
-			return nil, false
+			return nil
 		}
 	}
-	return options, true
+	return group
+}
+
+func isGlobalISPConfig(cfg *config.Config) bool {
+	if cfg == nil || cfg.General == nil || cfg.General.Mode != tunnel.Rule || len(cfg.Rules) != 1 {
+		return false
+	}
+	rule := cfg.Rules[0]
+	if wrapped, ok := rule.(C.RuleWrapper); ok && wrapped.IsDisabled() {
+		return false
+	}
+	return rule.RuleType() == C.MATCH && rule.Adapter() == ispOutboundName && ispSelector(cfg) != nil
 }
 
 func stopISPListener() {
