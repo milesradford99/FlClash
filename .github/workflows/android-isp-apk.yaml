@@ -44,7 +44,6 @@ jobs:
           test -x "$sdkmanager"
           "$sdkmanager" 'platforms;android-36' 'platforms;android-37.0' 'ndk;28.2.13676358'
           ndk="$ANDROID_HOME/ndk/28.2.13676358"
-          flutter config --android-ndk "$ndk"
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - name: Install Rust toolchain
         run: rustup toolchain install 1.99.0 --profile minimal --target aarch64-linux-android
