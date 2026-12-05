@@ -194,6 +194,13 @@ SharedState sharedState(Ref ref) {
     ),
   );
   final currentProfileName = currentProfile.label;
+  final mobileIsp = system.isAndroid
+      ? ref.watch(
+          currentProfileProvider.select(
+            (profile) => managedIspSourceId(profile?.url ?? '') != null,
+          ),
+        )
+      : null;
   final selectedMap = currentProfile.selectedMap;
   final onlyStatisticsProxy = appSetting.onlyStatisticsProxy;
   return SharedState(
@@ -206,6 +213,7 @@ SharedState sharedState(Ref ref) {
     localNetworkTip: currentAppLocalizations.localNetworkDeniedTip,
     setupParams: SetupParams(
       selectedMap: selectedMap,
+      androidFixedIsp: mobileIsp,
       options: ref.watch(coreOptionsProvider),
     ),
     vpnOptions: ref.watch(vpnOptionsProvider).value,
@@ -242,6 +250,30 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
 
 @Riverpod(keepAlive: true)
 Future<VpnOptions> vpnOptions(Ref ref) async {
+  final safeMode = ref.watch(safeModeProvider);
+  final tun = ref.watch(patchClashConfigProvider.select((state) => state.tun));
+  if (system.isAndroid &&
+      !safeMode &&
+      ref.watch(
+        currentProfileProvider.select(
+          (profile) => managedIspSourceId(profile?.url ?? '') != null,
+        ),
+      )) {
+    return VpnOptions(
+      enable: true,
+      stack: tun.stack.name,
+      systemProxy: false,
+      port: 0,
+      ipv6: true,
+      dnsHijacking: true,
+      accessControlProps: const AccessControlProps(),
+      allowBypass: false,
+      bypassDomain: const [],
+      routeAddress: const [],
+      mtu: tun.mtu,
+      congestionController: tun.congestionController,
+    );
+  }
   final networkSetting = ref.watch(
     networkSettingProvider.select(
       (state) => (
@@ -250,16 +282,12 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
       ),
     ),
   );
-  final clashConfig = ref.watch(
-    patchClashConfigProvider.select(
-      (state) => (tun: state.tun, mixedPort: state.mixedPort),
-    ),
+  final port = ref.watch(
+    patchClashConfigProvider.select((state) => state.mixedPort),
   );
   final vpnSetting = ref.watch(vpnSettingProvider);
-  final safeMode = ref.watch(safeModeProvider);
   final routeAddress = ref.watch(vpnRouteAddressProvider.future);
   final modules = ref.watch(mitmModuleNetworkProvider.future);
-  final tun = clashConfig.tun;
   return VpnOptions(
     enable: vpnSetting.enable && !safeMode,
     stack: tun.stack.name,
@@ -267,7 +295,7 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
     // mixed port is left to TUN instead of declared as the system proxy.
     systemProxy:
         vpnSetting.systemProxy && !networkSetting.authenticated && !safeMode,
-    port: clashConfig.mixedPort,
+    port: port,
     ipv6: vpnSetting.ipv6,
     dnsHijacking: vpnSetting.dnsHijacking,
     accessControlProps: vpnSetting.accessControlProps,
@@ -292,6 +320,14 @@ class AccessControlState extends _$AccessControlState
 
 @riverpod
 bool suspend(Ref ref) {
+  if (system.isAndroid &&
+      ref.watch(
+        currentProfileProvider.select(
+          (profile) => managedIspSourceId(profile?.url ?? '') != null,
+        ),
+      )) {
+    return false;
+  }
   final currentSSID = ref.watch(currentSSIDProvider);
   final excludeSSIDs = ref.watch(excludeSSIDsProvider);
   return excludeSSIDs.contains(currentSSID);

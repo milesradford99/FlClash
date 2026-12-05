@@ -118,9 +118,10 @@ type DecryptConfigParams struct {
 }
 
 type SetupParams struct {
-	Base        *SetupBase        `json:"base,omitempty"`
-	SelectedMap map[string]string `json:"selected-map"`
-	Options     CoreOptions       `json:"options"`
+	Base            *SetupBase        `json:"base,omitempty"`
+	SelectedMap     map[string]string `json:"selected-map"`
+	Options         CoreOptions       `json:"options"`
+	AndroidFixedISP *bool             `json:"android-fixed-isp,omitempty"`
 }
 
 type CoreOptions struct {

@@ -7,8 +7,7 @@ const IspMonitorSettings defaultIspMonitorSettings = (
   seconds: 120,
 );
 
-final managedIspMonitorState = ValueNotifier<({int profileId, String state})?>(
-  null,
-);
+final managedIspMonitorState =
+    ValueNotifier<({int profileId, String state, String node})?>(null);
 
 bool validIspMonitorSeconds(int seconds) => seconds >= 1 && seconds <= 86400;

@@ -62,6 +62,7 @@ func handleISPStatus() map[string]any {
 		"mixed_port":  listener.GetPorts().MixedPort,
 		"chrome_isp":  ispListener != nil,
 		"isp_health":  health,
+		"global_isp":  isGlobalISPConfig(cfg),
 		"tun_running": isRunning.Load() && listener.GetTunConf().Enable,
 		"allow_lan":   cfg.General.AllowLan,
 		"ipv6":        cfg.General.IPv6,

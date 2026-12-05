@@ -118,6 +118,14 @@ class ManagedIspProfile {
   final String _username;
   final String _password;
 
+  String get connectionString => Uri(
+    scheme: 'socks5',
+    host: _host,
+    port: ispPort,
+    userInfo:
+        '${Uri.encodeComponent(_username)}:${Uri.encodeComponent(_password)}',
+  ).toString();
+
   Map<String, Object?> storage({
     required String digest,
     required Map<String, List<String>> addresses,
@@ -312,24 +320,10 @@ class ManagedIspProfile {
             {...proxy, 'name': name}
           else
             proxy,
-        {
-          'name': sharedIspOutbound,
-          'type': 'socks5',
-          'server': _host,
-          'port': ispPort,
-          'username': _username,
-          'password': _password,
-          'udp': false,
-          'dialer-proxy': sharedIspVpnGroup,
-        },
+        _sharedExit(),
       ],
       'proxy-groups': [
-        {
-          'name': sharedIspVpnGroup,
-          'type': 'select',
-          'proxies': vpn.values.toList(),
-          'empty-fallback': 'REJECT',
-        },
+        _sharedSelector(vpn.values),
         for (final group in groups) _preserveGroup(group, proxies, vpn),
         for (final name in vpn.keys)
           {
@@ -353,6 +347,84 @@ class ManagedIspProfile {
       ],
     };
   }
+
+  Map<String, dynamic> mobileConfig(
+    Map<String, dynamic> source,
+    Map<String, List<String>> addresses, {
+    required int mixedPort,
+  }) {
+    final proxies = _entries(source['proxies'])
+        .where(
+          (proxy) =>
+              _eligible(proxy) &&
+              (addresses[proxy['server']]?.any(_publicIpv4) ?? false),
+        )
+        .toList();
+    final ispAddresses = addresses[_host]?.where(_publicIpv4).toList() ?? [];
+    if (ispAddresses.isEmpty) {
+      throw const FormatException(
+        'The ISP server needs a usable IPv4 address.',
+      );
+    }
+    final names = {for (final proxy in proxies) 'VPN / ${proxy['name']}'};
+    if (names.isEmpty || names.length != proxies.length) {
+      throw const FormatException(
+        'The subscription needs supported inline VPN nodes with unique names.',
+      );
+    }
+    return {
+      'mode': 'rule',
+      'mixed-port': mixedPort,
+      'allow-lan': false,
+      'bind-address': '127.0.0.1',
+      'ipv6': true,
+      'hosts': {
+        for (final proxy in proxies)
+          proxy['server']: addresses[proxy['server']]!
+              .where(_publicIpv4)
+              .toList(),
+        _host: ispAddresses,
+      },
+      'profile': {'store-selected': false},
+      'proxies': [
+        for (final proxy in proxies)
+          {...proxy, 'name': 'VPN / ${proxy['name']}'},
+        {..._sharedExit(), 'x-flclash-expected-ip': expectedIp ?? ''},
+      ],
+      'proxy-groups': [_sharedSelector(names)],
+      'rules': ['MATCH,$sharedIspOutbound'],
+      'dns': {
+        'enable': true,
+        'ipv6': false,
+        'use-hosts': true,
+        'use-system-hosts': false,
+        'enhanced-mode': 'fake-ip',
+        'fake-ip-range': '198.18.128.1/17',
+        'nameserver': ['https://1.1.1.1/dns-query#$sharedIspOutbound'],
+        'proxy-server-nameserver': [
+          'https://1.1.1.1/dns-query#$sharedIspOutbound',
+        ],
+      },
+    };
+  }
+
+  Map<String, dynamic> _sharedExit() => {
+    'name': sharedIspOutbound,
+    'type': 'socks5',
+    'server': _host,
+    'port': ispPort,
+    'username': _username,
+    'password': _password,
+    'udp': false,
+    'dialer-proxy': sharedIspVpnGroup,
+  };
+
+  static Map<String, dynamic> _sharedSelector(Iterable<String> nodes) => {
+    'name': sharedIspVpnGroup,
+    'type': 'select',
+    'proxies': nodes.toList(),
+    'empty-fallback': 'REJECT',
+  };
 
   static List<Map<String, dynamic>> _entries(Object? value) => value is List
       ? value.whereType<Map<String, dynamic>>().toList()

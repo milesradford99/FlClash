@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'add.dart';
 import 'edit.dart';
 import 'managed_isp_diagnostics.dart';
+import 'managed_isp_form.dart';
 import 'preview.dart';
 
 const _infoGap = 4.0;
@@ -392,7 +393,7 @@ class ProfileItem extends ConsumerWidget {
         return _ProfileCardTitle(
           profile: profile,
           expire: null,
-          subtitle: managedIspSystemProtection
+          subtitle: system.isAndroid || managedIspSystemProtection
               ? status
               : '$managedIspLocalAddress · $status',
         );
@@ -470,6 +471,23 @@ class ProfileItem extends ConsumerWidget {
     if (managedIspSourceId(profile.url) != null) {
       final action = ref.read(profilesActionProvider.notifier);
       return [
+        if (system.isAndroid &&
+            (!ref.read(isStartProvider) ||
+                ref.read(currentProfileIdProvider) != profile.id))
+          PopupMenuItem(
+            glyph: AppGlyphs.edit,
+            label: appLocalizations.edit,
+            onPressed: () async {
+              final input = await globalState.safeRun(
+                () => action.readManagedIsp(profile),
+              );
+              if (input == null || !context.mounted) return;
+              await showFormSheet<int>(
+                context: context,
+                builder: (_) => ManagedIspForm(initial: input),
+              );
+            },
+          ),
         PopupMenuItem(
           glyph: AppGlyphs.sync,
           label: appLocalizations.sync,

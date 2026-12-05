@@ -145,7 +145,7 @@ func TestHandleBuildProfileWritesTheMergedConfigWhereTheHostReadsSpills(t *testi
 	if filepath.Dir(built) != spilledResponseDir() {
 		t.Errorf("built %s, want it in %s", built, spilledResponseDir())
 	}
-	cfg, err := loadConfig(built)
+	cfg, _, err := loadConfig(built)
 	if err != nil {
 		t.Fatalf("loadConfig(built) = %v", err)
 	}
@@ -213,7 +213,7 @@ func TestLoadConfigWithBaseWritesAConfigThatLoadsAlone(t *testing.T) {
 		t.Fatalf("loadConfigWithBase = %v", err)
 	}
 
-	reloaded, err := loadConfig(configPath)
+	reloaded, _, err := loadConfig(configPath)
 
 	if err != nil {
 		t.Fatalf("loadConfig(config.yaml) = %v", err)
@@ -276,7 +276,7 @@ func TestLoadSetupConfigReadsConfigYamlWithoutABase(t *testing.T) {
 		t.Fatalf("write config: %v", err)
 	}
 
-	cfg, err := loadSetupConfig(&SetupParams{})
+	cfg, _, err := loadSetupConfig(&SetupParams{})
 
 	if err != nil {
 		t.Fatalf("loadSetupConfig = %v", err)

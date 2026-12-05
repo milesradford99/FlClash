@@ -24,6 +24,54 @@ Map<String, Object> _node(String name, String server) => {
 };
 
 void main() {
+  test('mobile captures every destination with a single fixed exit', () {
+    final input = _profile();
+    final plan = input.mobileConfig(
+      {
+        'proxies': [
+          _node('First', '192.0.2.4'),
+          _node('Unavailable', 'unresolved.example.test'),
+        ],
+        'rules': ['MATCH,DIRECT'],
+        'dns': {
+          'nameserver': ['system'],
+        },
+        'listeners': [
+          {'name': 'external', 'listen': '0.0.0.0'},
+        ],
+      },
+      {
+        '192.0.2.4': ['192.0.2.4'],
+        'isp.example.test': ['192.0.2.5'],
+      },
+      mixedPort: 17890,
+    );
+    expect(plan['rules'], ['MATCH,$sharedIspOutbound']);
+    expect(plan, isNot(contains('listeners')));
+    expect(plan['ipv6'], isTrue);
+    expect(plan['allow-lan'], isFalse);
+    final group = (plan['proxy-groups'] as List).single as Map;
+    expect(group['proxies'], ['VPN / First']);
+    final exit = (plan['proxies'] as List).last as Map;
+    expect(exit['dialer-proxy'], sharedIspVpnGroup);
+    expect(exit['udp'], isFalse);
+    expect((plan['dns'] as Map)['nameserver'], [
+      'https://1.1.1.1/dns-query#$sharedIspOutbound',
+    ]);
+  });
+
+  test('editing preserves escaped SOCKS5 credentials', () {
+    final input = _profile(username: 'a:b/%', password: ' password @% ');
+    final restored = ManagedIspProfile.fromConnectionString(
+      subscription: input.subscription,
+      connectionString: input.connectionString,
+    );
+    expect(
+      restored.storage(digest: 'fixture', addresses: const {}),
+      input.storage(digest: 'fixture', addresses: const {}),
+    );
+  });
+
   test('imports a SOCKS5 URL with percent-encoded credentials', () {
     final input = ManagedIspProfile.fromConnectionString(
       subscription: Uri.parse('https://subscription.example.test/profile'),

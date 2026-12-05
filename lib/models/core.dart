@@ -11,6 +11,8 @@ abstract class SetupParams with _$SetupParams {
   const factory SetupParams({
     @JsonKey(includeIfNull: false) SetupBase? base,
     @JsonKey(name: 'selected-map') required Map<String, String> selectedMap,
+    @JsonKey(name: 'android-fixed-isp', includeIfNull: false)
+    bool? androidFixedIsp,
     required CoreOptions options,
   }) = _SetupParams;
 

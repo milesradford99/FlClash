@@ -42,7 +42,7 @@ class SetupAction extends _$SetupAction {
   Timer? _managedIspTicker;
   bool _checkingManagedIsp = false;
   bool get _managedSelected =>
-      system.isMacOS &&
+      (system.isMacOS || system.isAndroid) &&
       ref.read(currentProfileIdProvider) != null &&
       managedIspSourceId(ref.read(currentProfileProvider)?.url ?? '') != null;
 
@@ -969,7 +969,9 @@ class SetupAction extends _$SetupAction {
       final plan = sourceId == null || !managedIspSystemProtection
           ? null
           : await _managedPlan(profile!, sourceId);
-      if (sourceId != null && !managedIspSystemProtection) {
+      if (sourceId != null && system.isAndroid) {
+        await _mobileIspPlan(profile!, sourceId);
+      } else if (sourceId != null && !managedIspSystemProtection) {
         await _sharedPlan(profile!, sourceId);
       }
       await setRunning(false);
@@ -982,7 +984,7 @@ class SetupAction extends _$SetupAction {
         );
       }
       ref.read(currentProfileIdProvider.notifier).value = profile?.id;
-      if (sourceId != null && !managedIspSystemProtection) {
+      if (sourceId != null && system.isMacOS && !managedIspSystemProtection) {
         ref
             .read(patchClashConfigProvider.notifier)
             .update(
@@ -1074,7 +1076,12 @@ class SetupAction extends _$SetupAction {
         final state = health['state'];
         if (state is! String) return;
         final previous = managedIspMonitorState.value;
-        managedIspMonitorState.value = (profileId: profile.id, state: state);
+        final node = health['node'];
+        managedIspMonitorState.value = (
+          profileId: profile.id,
+          state: state,
+          node: node is String ? node : '',
+        );
         if (health['ip'] case final String ip when ip.isNotEmpty) {
           managedIspExit.value = (profileId: profile.id, ip: ip);
         } else if (state == 'down') {
@@ -1127,6 +1134,15 @@ class SetupAction extends _$SetupAction {
     Future<void> Function()? preloadInvoke,
     FutureOr Function()? onUpdated,
   }) async {
+    if (system.isAndroid && !ref.read(safeModeProvider)) {
+      return _setupMobileIsp(
+        profile,
+        sourceId,
+        force: force,
+        preloadInvoke: preloadInvoke,
+        onUpdated: onUpdated,
+      );
+    }
     if (!system.isMacOS || ref.read(safeModeProvider)) {
       return _SetupTaskResult.failed;
     }
@@ -1279,6 +1295,93 @@ class SetupAction extends _$SetupAction {
       tunStartFailed
           ? currentAppLocalizations.tunStartFailed
           : currentAppLocalizations.managedIspLocalFailed,
+    );
+  }
+
+  Future<_SetupTaskResult> _setupMobileIsp(
+    Profile profile,
+    int sourceId, {
+    required bool force,
+    Future<void> Function()? preloadInvoke,
+    FutureOr Function()? onUpdated,
+  }) async {
+    final plan = await _mobileIspPlan(profile, sourceId);
+    if (ref.read(currentProfileIdProvider) != profile.id) {
+      return _SetupTaskResult.failed;
+    }
+    if (force || globalState.lastConfigMd5 != plan.md5) {
+      final path = await appPath.configFilePath;
+      final previousDigest = globalState.lastConfigMd5;
+      final previousCounts = globalState.lastConfigCounts;
+      final previousConfig = (await _core.getIspStatus())['global_isp'] == true
+          ? await File(path).readAsString()
+          : null;
+      await ref.read(vpnOptionsProvider.future);
+      final shared = ref.read(sharedStateProvider);
+      final params = shared.setupParams;
+      if (params?.androidFixedIsp != true ||
+          shared.vpnOptions?.enable != true ||
+          ref.read(currentProfileIdProvider) != profile.id) {
+        return _SetupTaskResult.failed;
+      }
+      globalState.lastConfigMd5 = null;
+      globalState.lastConfigCounts = null;
+      _appliedInputs = null;
+      await preferences.saveAppliedConfigMd5(null);
+      await _protection.writePrivate(path, plan.yaml);
+      try {
+        await _core.setupConfig(params: params!);
+      } on CoreMethodException catch (error) {
+        if (error.code == 'config_rejected' && previousConfig != null) {
+          await _protection.writePrivate(path, previousConfig);
+          globalState.lastConfigMd5 = previousDigest;
+          globalState.lastConfigCounts = previousCounts;
+          await preferences.saveAppliedConfigMd5(previousDigest);
+        }
+        rethrow;
+      }
+      final syncError = await service?.syncState(shared.needSyncSharedState);
+      if (syncError != null && syncError.isNotEmpty) {
+        throw StateError(currentAppLocalizations.managedIspUnavailable);
+      }
+      await preferences.saveShareState(shared);
+      await preferences.saveAppliedConfigMd5(plan.md5);
+      globalState.lastConfigMd5 = plan.md5;
+      globalState.lastConfigCounts = plan.counts;
+    }
+    await preloadInvoke?.call();
+    if (ref.read(isStartProvider) &&
+        ref.read(currentProfileIdProvider) == profile.id) {
+      _watchSharedIsp(profile);
+    }
+    await onUpdated?.call();
+    return _SetupTaskResult.completed;
+  }
+
+  Future<BuiltProfile> _mobileIspPlan(Profile profile, int sourceId) async {
+    final source = ref.read(profilesProvider).getProfile(sourceId);
+    final storage = await _protection.load(profile.id);
+    if (source == null || storage == null) {
+      throw StateError(currentAppLocalizations.managedIspSaveFailed);
+    }
+    final input = ManagedIspProfile.fromStorage(Uri.parse(source.url), storage);
+    final sourcePath = (await source.file).path;
+    final digest = await fileSha256(sourcePath);
+    final raw = await _core.readConfig(sourceId);
+    if (await fileSha256(sourcePath) != digest) {
+      throw StateError(currentAppLocalizations.managedIspSaveFailed);
+    }
+    final config = input.mobileConfig(
+      raw,
+      _managedIspAddresses(storage, digest),
+      mixedPort: managedIspLocalPort,
+    );
+    final yaml = await encodeYamlTask(config);
+    return (
+      yaml: yaml,
+      md5: yaml.toMd5(),
+      counts: configCountsOf(config),
+      base: null,
     );
   }
 

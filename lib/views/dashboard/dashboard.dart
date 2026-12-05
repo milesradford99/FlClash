@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/managed_isp/profile.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -323,6 +324,15 @@ class _MobileDashboard extends ConsumerWidget {
     final saved = ref.watch(
       dashboardStateProvider.select((state) => state.dashboardWidgets),
     );
+    final fixedIsp =
+        !editing &&
+        platform == SupportPlatform.Android &&
+        !ref.watch(safeModeProvider) &&
+        ref.watch(
+          currentProfileProvider.select(
+            (profile) => managedIspSourceId(profile?.url ?? '') != null,
+          ),
+        );
     final top = context.contentTopPadding;
     final bottom = 16 + context.bottomInset;
     return CustomScrollView(
@@ -337,7 +347,11 @@ class _MobileDashboard extends ConsumerWidget {
             final side = dashboardMobileSideOf(constraints.crossAxisExtent);
             final widgets = [
               for (final widget in saved)
-                if (widget.platforms.contains(platform)) widget,
+                if (widget.platforms.contains(platform) &&
+                    (!fixedIsp ||
+                        widget != DashboardWidget.outboundMode &&
+                            widget != DashboardWidget.vpnButton))
+                  widget,
             ];
             if (editing) {
               return DashboardEditor(
