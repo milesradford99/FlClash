@@ -115,7 +115,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     private func watchNetwork(for tunnel: IosbridgeTunnel) {
         let monitor = NWPathMonitor()
-        var previous: NWPath?
+        var previous: Network.NWPath?
         monitor.pathUpdateHandler = { [weak self, weak tunnel] path in
             guard let self, let tunnel, self.tunnel === tunnel else { return }
             if let previous, previous != path, path.status == .satisfied {
