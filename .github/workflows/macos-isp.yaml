@@ -61,17 +61,28 @@ jobs:
             --dart-define=APP_ENV=stable \
             --dart-define=FLCLASH_REPOSITORY=milesradford99/FlClash \
             --dart-define=MANAGED_ISP_PROTECTION=false
-      - name: Package the unsigned app and checksum
+      - name: Sign the app ad hoc
         run: |
           built=build/macos/Build/Products/Release/FlClash.app
           test -f "$built/Contents/MacOS/FlClashCore"
+          mkdir -p stage
+          app="stage/FlClash ISP.app"
+          ditto "$built" "$app"
+          while IFS= read -r -d '' item; do
+            codesign --force --sign - "$item"
+          done < <(find "$app/Contents/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0)
+          codesign --force --sign - --identifier com.milesradford99.flclash.isp.core "$app/Contents/MacOS/FlClashCore"
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+      - name: Package the disk image and checksum
+        run: |
+          ln -s /Applications stage/Applications
           mkdir -p artifacts
-          ditto "$built" "artifacts/FlClash ISP.app"
-          cp macos/Runner/Release.entitlements artifacts/Release.entitlements
+          dmg=FlClash-ISP-macOS-${{ matrix.arch }}.dmg
+          hdiutil create -volname "FlClash ISP" -srcfolder stage -fs HFS+ -format UDZO -ov "artifacts/$dmg"
+          hdiutil verify "artifacts/$dmg"
           cd artifacts
-          ditto -c -k --keepParent "FlClash ISP.app" FlClash-ISP-macOS-${{ matrix.arch }}.zip
-          rm -rf "FlClash ISP.app"
-          shasum -a 256 FlClash-ISP-macOS-${{ matrix.arch }}.zip > SHA256SUMS
+          shasum -a 256 "$dmg" > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: FlClash-ISP-macOS-${{ matrix.arch }}
