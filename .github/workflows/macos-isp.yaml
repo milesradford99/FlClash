@@ -1,0 +1,79 @@
+name: macOS ISP app
+
+on:
+  push:
+    branches: [ci/macos-isp]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/macos-isp.yaml
+      - core/**
+      - macos/**
+      - lib/features/managed_isp/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-isp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            os: macos-latest
+          - arch: amd64
+            os: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.1'
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Setup Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Disable Impeller on Intel macOS
+        if: matrix.arch == 'amd64'
+        run: plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist
+      - name: Build the app
+        run: |
+          flutter build macos --release --no-pub \
+            --dart-define=APP_ENV=stable \
+            --dart-define=FLCLASH_REPOSITORY=milesradford99/FlClash \
+            --dart-define=MANAGED_ISP_PROTECTION=false
+      - name: Package the unsigned app and checksum
+        run: |
+          built=build/macos/Build/Products/Release/FlClash.app
+          test -f "$built/Contents/MacOS/FlClashCore"
+          mkdir -p artifacts
+          ditto "$built" "artifacts/FlClash ISP.app"
+          cp macos/Runner/Release.entitlements artifacts/Release.entitlements
+          cd artifacts
+          ditto -c -k --keepParent "FlClash ISP.app" FlClash-ISP-macOS-${{ matrix.arch }}.zip
+          rm -rf "FlClash ISP.app"
+          shasum -a 256 FlClash-ISP-macOS-${{ matrix.arch }}.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-ISP-macOS-${{ matrix.arch }}
+          path: artifacts/
+          if-no-files-found: error
