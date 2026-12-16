@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/netip"
@@ -13,7 +14,36 @@ import (
 
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/sing/common/buf"
+	"github.com/metacubex/sing/common/bufio"
 )
+
+type headerWritingConn struct {
+	C.Conn
+	written bytes.Buffer
+}
+
+func (c *headerWritingConn) FrontHeadroom() int { return 2 }
+
+func (c *headerWritingConn) Write(p []byte) (int, error) { return c.written.Write(p) }
+
+func (c *headerWritingConn) WriteBuffer(buffer *buf.Buffer) error {
+	defer buffer.Release()
+	buffer.ExtendHeader(2)
+	_, err := c.written.Write(buffer.Bytes())
+	return err
+}
+
+func TestObservedISPConnKeepsUpstreamFrontHeadroom(t *testing.T) {
+	inner := &headerWritingConn{}
+	conn := &observedISPConn{Conn: inner, monitor: &ispMonitor{}}
+	if _, err := bufio.Copy(conn, bytes.NewReader([]byte("payload"))); err != nil {
+		t.Fatal(err)
+	}
+	if got := inner.written.Len(); got != len("payload")+2 {
+		t.Fatalf("written = %d bytes", got)
+	}
+}
 
 func TestGlobalISPConfigUsesMonitorWithoutChromeListener(t *testing.T) {
 	home := t.TempDir()
