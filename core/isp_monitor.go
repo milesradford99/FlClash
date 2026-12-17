@@ -137,6 +137,8 @@ func (c *observedISPConn) observeRead(n int, err error) {
 
 func (c *observedISPConn) NeedHandshake() bool { return N.NeedHandshake(c.Conn) }
 
+func (c *observedISPConn) Upstream() any { return c.Conn }
+
 func (c *observedISPConn) Close() error {
 	c.closing.Store(true)
 	return c.Conn.Close()

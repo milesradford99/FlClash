@@ -1,0 +1,90 @@
+name: macOS ISP app
+
+on:
+  push:
+    branches: [ci/macos-isp]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/macos-isp.yaml
+      - core/**
+      - macos/**
+      - lib/features/managed_isp/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-isp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            os: macos-latest
+          - arch: amd64
+            os: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.1'
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Setup Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Disable Impeller on Intel macOS
+        if: matrix.arch == 'amd64'
+        run: plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist
+      - name: Build the app
+        run: |
+          flutter build macos --release --no-pub \
+            --dart-define=APP_ENV=stable \
+            --dart-define=FLCLASH_REPOSITORY=milesradford99/FlClash \
+            --dart-define=MANAGED_ISP_PROTECTION=false
+      - name: Sign the app ad hoc
+        run: |
+          built=build/macos/Build/Products/Release/FlClash.app
+          test -f "$built/Contents/MacOS/FlClashCore"
+          mkdir -p stage
+          app="stage/FlClash ISP.app"
+          ditto "$built" "$app"
+          while IFS= read -r -d '' item; do
+            codesign --force --sign - "$item"
+          done < <(find "$app/Contents/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0)
+          codesign --force --sign - --identifier com.milesradford99.flclash.isp.core "$app/Contents/MacOS/FlClashCore"
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+      - name: Package the disk image and checksum
+        run: |
+          ln -s /Applications stage/Applications
+          mkdir -p artifacts
+          dmg=FlClash-ISP-macOS-${{ matrix.arch }}.dmg
+          hdiutil create -volname "FlClash ISP" -srcfolder stage -fs HFS+ -format UDZO -ov "artifacts/$dmg"
+          hdiutil verify "artifacts/$dmg"
+          cd artifacts
+          shasum -a 256 "$dmg" > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-ISP-macOS-${{ matrix.arch }}
+          path: artifacts/
+          if-no-files-found: error
