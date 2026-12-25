@@ -11,7 +11,29 @@ essential: false
 icon: ./assets/images/icon.png
 
 dependencies:
-  - libsecret-1-0
+  - "libatk1.0-0t64 (>= 2.7.91)"
+  - "libc6 (>= 2.39)"
+  - "libcairo-gobject2 (>= 1.10.0)"
+  - "libcairo2 (>= 1.2.4)"
+  - "libegl1"
+  - "libepoxy0 (>= 1.0)"
+  - "libfontconfig1 (>= 2.12.6)"
+  - "libgcc-s1 (>= 4.2)"
+  - "libgdk-pixbuf-2.0-0 (>= 2.22.0)"
+  - "libgl1"
+  - "libgles2"
+  - "libglib2.0-0t64 (>= 2.80.0)"
+  - "libgtk-3-0t64 (>= 3.21.4)"
+  - "libharfbuzz0b (>= 0.6.0)"
+  - "libpango-1.0-0 (>= 1.29.4)"
+  - "libpangocairo-1.0-0 (>= 1.14.0)"
+  - "libsecret-1-0"
+  - "libstdc++6 (>= 4.1.1)"
+  - "libwayland-client0 (>= 1.9.91)"
+  - "libwayland-egl1 (>= 1.15.0)"
+  - "libx11-6"
+  - "xdg-utils"
+  - "zlib1g (>= 1:1.1.4)"
 
 # The Helper unit is written on demand by the app, not at install time, so only
 # its teardown belongs here; the binary is already gone when postrm runs.
