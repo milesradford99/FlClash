@@ -1,0 +1,76 @@
+name: Linux ISP package
+
+on:
+  push:
+    branches: [ci/linux-isp]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/linux-isp.yaml
+      - core/**
+      - linux/**
+      - lib/features/managed_isp/**
+      - tool/package.dart
+      - tool/src/package/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-isp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    name: Ubuntu 26.04 amd64
+    runs-on: ubuntu-latest
+    # The declared dependencies are the ones of a build on this release.
+    container: ubuntu:26.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential ca-certificates clang cmake curl file git jq libfuse2t64 libgtk-3-dev \
+            libsecret-1-dev lld llvm ninja-build patchelf pkg-config rpm rustup sudo unzip wget xz-utils zip
+          rustup default stable
+          git config --global --add safe.directory '*'
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.1'
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Number the build so that apt upgrades an earlier one
+        run: |
+          sed -i "s/^\(version: [^+]*\)+.*/\1+$(date -u +%Y%m%d%H)/" pubspec.yaml
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Build the package
+        run: >-
+          dart tool/package.dart linux --targets deb --env stable
+          --repository milesradford99/FlClash
+      - name: Install the package
+        run: |
+          apt-get install -y ./dist/*.deb
+          test -x /opt/FlClash/FlClashCore
+          ! ldd /opt/FlClash/FlClash /opt/FlClash/lib/*.so | grep 'not found'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-ISP-Ubuntu-26.04-amd64
+          path: |
+            dist/*.deb
+            dist/*SHA256SUMS
+          if-no-files-found: error

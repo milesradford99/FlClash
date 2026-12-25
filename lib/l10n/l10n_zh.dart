@@ -4111,6 +4111,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ispAppsHint => '规则对新连接生效。外部程序需单独添加。';
 
   @override
+  String get ispAppsBrowse => '选择可执行文件…';
+
+  @override
+  String get ispAppsUnsupported => '这个文件通过公用解释器或沙盒启动，无法单独识别它的流量。请选择程序自己的可执行文件。';
+
+  @override
   String get ispAppsFailed => '无法更新指定应用。请选择 App 或可执行文件，或重试。';
 
   @override
@@ -4161,6 +4167,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '打开 macOS 安装入口。WebRTC 策略会作用于这台 Mac 的所有 Chrome Profile。';
 
   @override
+  String ispDiagInstallAdmin(Object os) {
+    return '安装 WebRTC 策略，它会作用于这台电脑的所有 Chrome Profile。$os 会要求管理员授权。';
+  }
+
+  @override
   String get ispDiagConfirmProfile => '我已在 chrome://version 核对 Profile Path';
 
   @override
@@ -4197,7 +4208,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ispDiagBrowserExternal => '需要对照和外部证据才能确认 DNS 出口或 WebRTC 旁路情况。';
 
   @override
-  String get ispDiagResolver => 'macOS 解析器';
+  String ispDiagResolver(Object os) {
+    return '$os 解析器';
+  }
 
   @override
   String get ispDiagCoreRoute => '内核规则与 DNS';
@@ -4221,15 +4234,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ispDiagNotApplicable => '不适用';
 
   @override
-  String get managedIspEnvironment => '检查 macOS 和 Chrome';
+  String managedIspEnvironment(Object os) {
+    return '检查 $os 和 Chrome';
+  }
 
   @override
   String get managedIspChromeManaged =>
       '已读取到 Chrome WebRTC 受管策略。请在实际使用的 Chrome profile 中打开 chrome://policy 核对。';
 
   @override
-  String get managedIspChromeMissing =>
-      '请在 macOS 设置里确认安装 WebRTC 策略，再打开 chrome://policy 核对。';
+  String managedIspChromeMissing(Object os) {
+    return '请在 $os 里确认安装 WebRTC 策略，再打开 chrome://policy 核对。';
+  }
 
   @override
   String get managedIspChromeAbsent => '未安装 Chrome。';

@@ -155,8 +155,7 @@ class AddProfileMenu extends ConsumerWidget {
       targetBuilder: builder,
       popupBuilder: (_) => PopupMenu(
         items: [
-          if ((system.isMacOS || system.isAndroid) &&
-              !ref.read(safeModeProvider))
+          if (managedIspSupported && !ref.read(safeModeProvider))
             PopupMenuItem(
               glyph: AppGlyphs.customize,
               label: appLocalizations.managedIspSetup,

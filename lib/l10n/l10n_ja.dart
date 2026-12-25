@@ -4162,6 +4162,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ispAppsHint => 'ルールは新しい接続に適用されます。外部プログラムは別途追加してください。';
 
   @override
+  String get ispAppsBrowse => '実行ファイルを選択…';
+
+  @override
+  String get ispAppsUnsupported =>
+      'このファイルは共有インタプリタまたはサンドボックスで起動するため、通信を区別できません。プログラム本体の実行ファイルを選択してください。';
+
+  @override
   String get ispAppsFailed => '指定アプリを更新できませんでした。アプリまたは実行ファイルを選ぶか、再試行してください。';
 
   @override
@@ -4214,6 +4221,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'この Mac のすべての Chrome プロファイルに適用される WebRTC ポリシーのインストーラを開きます。';
 
   @override
+  String ispDiagInstallAdmin(Object os) {
+    return 'このコンピュータのすべての Chrome プロファイルに適用される WebRTC ポリシーをインストールします。$os が管理者の認証を求めます。';
+  }
+
+  @override
   String get ispDiagConfirmProfile => 'chrome://version でプロファイルを確認済み';
 
   @override
@@ -4250,7 +4262,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ispDiagBrowserExternal => 'DNS 出口と WebRTC の検証には、対照テストと外部証拠が必要です。';
 
   @override
-  String get ispDiagResolver => 'macOS リゾルバ';
+  String ispDiagResolver(Object os) {
+    return '$os リゾルバ';
+  }
 
   @override
   String get ispDiagCoreRoute => 'コアのルールと DNS';
@@ -4274,15 +4288,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ispDiagNotApplicable => '対象外';
 
   @override
-  String get managedIspEnvironment => 'macOSとChromeを確認';
+  String managedIspEnvironment(Object os) {
+    return '$osとChromeを確認';
+  }
 
   @override
   String get managedIspChromeManaged =>
       'ChromeのWebRTCポリシーは管理されています。chrome://policyで確認してください。';
 
   @override
-  String get managedIspChromeMissing =>
-      'macOS設定でWebRTCポリシーをインストールし、chrome://policyで確認してください。';
+  String managedIspChromeMissing(Object os) {
+    return '$osでWebRTCポリシーをインストールし、chrome://policyで確認してください。';
+  }
 
   @override
   String get managedIspChromeAbsent => 'Chromeがありません。';

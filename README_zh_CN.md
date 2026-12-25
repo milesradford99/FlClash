@@ -4,7 +4,7 @@
 
 # FlClash ISP
 
-基于 [FlClash](https://github.com/chen08209/FlClash) 的 fork，新增 macOS 固定 ISP 分流。
+基于 [FlClash](https://github.com/chen08209/FlClash) 的 fork，新增 macOS 和 Linux 固定 ISP 分流。
 
 [English](README.md) · **简体中文**
 
@@ -35,6 +35,18 @@
 固定 ISP 链路确认故障后，Core 会分批寻找可经同一个 ISP 出口的 VPN 节点。全部失败时，固定 ISP 连接报错并进入冷却。普通应用继续按订阅分流，自动切换保留已建立的连接。「链路检查设置」里的定时检查默认关闭，开启后的默认间隔是 120 秒，可手动调整。
 
 单 App 签名打包、诊断和验收见 [macOS 固定 ISP 指南](macos/NetworkProtection/README.md)。
+
+## Linux 固定 ISP
+
+Linux 版的分流方式、入口和故障切换与 macOS 相同，差异如下：
+
+- 首次开启 TUN 时，由 polkit 请求管理员授权并安装 FlClash Helper 服务。
+- 「添加应用」列出桌面菜单里的程序，也可以自选可执行文件。Snap 按整个 Snap 匹配。Flatpak 和通过公用解释器启动的脚本无法单独识别，不会列出。
+- Chrome 空间需要 Google Chrome 的 `.deb` 版本。
+- SOCKS5 凭据保存在 `~/.local/share/com.follow.clash/managed_isp/`，文件权限为 `0600`，内容未加密。
+- WebRTC 策略写入 `/etc/opt/chrome/policies/managed/flclash-isp-webrtc.json`，删除该文件即可撤销。
+
+构建 Ubuntu 26.04 安装包：`dart tool/package.dart linux --targets deb --env stable --repository milesradford99/FlClash`。
 
 ## 功能
 

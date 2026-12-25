@@ -6,6 +6,8 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/profiles/managed_isp_diagnostics.dart';
 import 'package:fl_clash/views/profiles/managed_isp_routing.dart';
 import 'package:fl_clash/features/managed_isp/application.dart';
+import 'package:fl_clash/features/managed_isp/linux.dart';
+import 'package:fl_clash/features/managed_isp/platform.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,23 @@ import '../../helpers/test_profiles.dart';
 import '../../helpers/preferences.dart';
 
 class _Core extends Mock implements CoreHandlerInterface {}
+
+class _Linux extends Fake implements LinuxManagedIsp {
+  @override
+  Future<Map<String, dynamic>> environment() async => {
+    'chromeInstalled': false,
+  };
+
+  @override
+  Future<List<ManagedIspApplication>> installedApplications() async => const [
+    ManagedIspApplication(
+      name: 'Firefox',
+      path: '/snap/firefox',
+      bundle: false,
+      directory: true,
+    ),
+  ];
+}
 
 void main() {
   testWidgets('routine setup hides probe fields until advanced is opened', (
@@ -281,4 +300,33 @@ void main() {
       );
     },
   );
+
+  testWidgets('Linux picks from the installed applications', (tester) async {
+    await mockPreferences();
+    ManagedIspPlatform.linux = _Linux();
+    addTearDown(() => ManagedIspPlatform.linux = null);
+    final profile = Profile.normal(url: 'flclash-isp://901').copyWith(id: 902);
+    await tester.pumpWidget(
+      TestApp(
+        locale: const Locale('en'),
+        overrides: [
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          currentProfileIdProvider.overrideWithBuild((_, _) => null),
+          isStartProvider.overrideWithValue(false),
+        ],
+        child: ManagedIspRoutingPage(profileId: profile.id),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add app'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose an executable…'), findsOneWidget);
+    await tester.tap(find.text('Firefox'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fixed ISP'));
+    await tester.pumpAndSettle();
+    final saved = (await preferences.managedIspApplications(profile.id)).single;
+    expect((saved.path, saved.directory), ('/snap/firefox', true));
+    expect(saved.route, ManagedIspRoute.isp);
+  });
 }

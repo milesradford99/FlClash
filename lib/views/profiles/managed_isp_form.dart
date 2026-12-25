@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/features/managed_isp/platform.dart';
 import 'package:fl_clash/features/managed_isp/profile.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -112,11 +113,11 @@ class _ManagedIspFormState extends ConsumerState<ManagedIspForm> {
             ),
           ],
         ),
-        if (system.isMacOS)
+        if (managedIspDesktop)
           generateSection(
             items: [
               FormRow(
-                title: labels.managedIspEnvironment,
+                title: labels.managedIspEnvironment(managedIspHostName),
                 onPressed: () => showFormSheet<void>(
                   context: context,
                   builder: (_) => const ManagedIspDiagnostics(),

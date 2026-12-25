@@ -160,12 +160,39 @@ class _ManagedIspRoutingPageState extends ConsumerState<ManagedIspRoutingPage> {
   }
 
   Future<void> _add() async {
-    final app = await _platform.pickIspApplication();
+    final installed = await _platform.installedApplications();
+    if (!mounted) return;
+    final app = installed == null
+        ? await _platform.pickIspApplication()
+        : await _pickInstalled(installed);
     if (app == null || !mounted) return;
     final saved = _apps
         .where((item) => item.path.toLowerCase() == app.path.toLowerCase())
         .firstOrNull;
     await _pickRoute(saved ?? app, adding: saved == null);
+  }
+
+  Future<ManagedIspApplication?> _pickInstalled(
+    List<ManagedIspApplication> installed,
+  ) async {
+    const browse = ManagedIspApplication(name: '', path: '/', bundle: false);
+    final labels = context.appLocalizations;
+    final choice = await Navigator.of(context).push(
+      PagedSheetRoute<ManagedIspApplication>(
+        builder: (context) => SelectionSheet<ManagedIspApplication>(
+          title: labels.ispAppsAdd,
+          sections: [
+            const SelectionSection(items: [browse]),
+            SelectionSection(items: installed),
+          ],
+          labelBuilder: (app) =>
+              identical(app, browse) ? labels.ispAppsBrowse : app.name,
+          selectedOf: (_) => null,
+          onSelected: (app) => Navigator.of(context).pop(app),
+        ),
+      ),
+    );
+    return identical(choice, browse) ? _platform.pickIspApplication() : choice;
   }
 
   Future<void> _pickRoute(
@@ -205,7 +232,7 @@ class _ManagedIspRoutingPageState extends ConsumerState<ManagedIspRoutingPage> {
       iconActions: [
         IconButtonData(
           glyph: AppGlyphs.eye,
-          tooltip: labels.managedIspEnvironment,
+          tooltip: labels.managedIspEnvironment(managedIspHostName),
           onPressed: _busy
               ? null
               : () => showFormSheet<void>(

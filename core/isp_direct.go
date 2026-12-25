@@ -52,7 +52,7 @@ func (p localDirect) DialContext(ctx context.Context, metadata *C.Metadata) (C.C
 		return nil, err
 	}
 	ctx = resolver.WithInitiator(ctx, resolver.InitiatorDirect)
-	conn, err := dialer.DialContext(ctx, "tcp", metadata.RemoteAddress(), dialer.WithResolver(resolver.SystemResolver))
+	conn, err := dialer.DialContext(ctx, "tcp", metadata.RemoteAddress(), dialer.WithResolver(localDirectResolver()))
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +85,7 @@ func resolveLocalDirectUDP(ctx context.Context, metadata *C.Metadata) error {
 		return nil
 	}
 	ctx = resolver.WithInitiator(ctx, resolver.InitiatorDirect)
-	address, err := resolver.ResolveIPWithResolver(ctx, metadata.Host, resolver.SystemResolver)
+	address, err := resolver.ResolveIPWithResolver(ctx, metadata.Host, localDirectResolver())
 	if err == nil {
 		metadata.DstIP = address
 	}

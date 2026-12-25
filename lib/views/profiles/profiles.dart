@@ -514,17 +514,17 @@ class ProfileItem extends ConsumerWidget {
             }
           },
         ),
-        if (system.isMacOS && !ref.read(safeModeProvider))
+        if (managedIspDesktop && !ref.read(safeModeProvider))
           PopupMenuItem(
             glyph: AppGlyphs.devices,
-            label: appLocalizations.managedIspEnvironment,
+            label: appLocalizations.managedIspEnvironment(managedIspHostName),
             onPressed: () => showFormSheet<void>(
               context: context,
               builder: (_) => ManagedIspDiagnostics(profileId: profile.id),
             ),
           ),
         if (!managedIspSystemProtection &&
-            system.isMacOS &&
+            managedIspDesktop &&
             !ref.read(safeModeProvider))
           PopupMenuItem(
             glyph: AppGlyphs.devices,
@@ -657,10 +657,14 @@ class ProfileItem extends ConsumerWidget {
                 _GroupsCountChip(profileId: profile.id)
               else
                 _buildTrailing(context, isUpdating: isUpdating),
-              if (isManaged && system.isMacOS && !ref.watch(safeModeProvider))
+              if (isManaged &&
+                  managedIspDesktop &&
+                  !ref.watch(safeModeProvider))
                 IconButton(
                   tooltip: managedIspSystemProtection
-                      ? context.appLocalizations.managedIspEnvironment
+                      ? context.appLocalizations.managedIspEnvironment(
+                          managedIspHostName,
+                        )
                       : context.appLocalizations.ispRoutingPage,
                   icon: const GlyphIcon(AppGlyphs.devices),
                   onPressed: isUpdating

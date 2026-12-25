@@ -4,7 +4,7 @@
 
 # FlClash ISP
 
-A fork of [FlClash](https://github.com/chen08209/FlClash) with fixed ISP routing on macOS.
+A fork of [FlClash](https://github.com/chen08209/FlClash) with fixed ISP routing on macOS and Linux.
 
 **English** · [简体中文](README_zh_CN.md)
 
@@ -35,6 +35,18 @@ One Mihomo Core runs TUN. Regular apps follow the subscription rules. Chrome spa
 When the ISP fails, new fixed ISP connections can use another healthy VPN node with the same ISP. If all candidates fail, those connections fail without falling back to plain VPN. An automatic switch leaves existing connections open. Scheduled checks are off by default. When enabled, the default interval is 120 seconds and can be changed in **Link check settings**.
 
 See the [macOS guide](macos/NetworkProtection/README.md) for local signing, packaging, diagnostics and acceptance checks.
+
+## Fixed ISP on Linux
+
+Routing, setup and failover work as on macOS, with these differences:
+
+- The first time TUN starts, polkit asks for an administrator and installs the FlClash Helper service.
+- **Add app** lists the programs in the desktop menu and can also take an executable. A snap matches as a whole. Flatpaks and scripts run by a shared interpreter cannot be told apart, so they are not listed.
+- Chrome spaces need the `.deb` build of Google Chrome.
+- SOCKS5 credentials are stored in `~/.local/share/com.follow.clash/managed_isp/` with mode `0600`, unencrypted.
+- The WebRTC policy is written to `/etc/opt/chrome/policies/managed/flclash-isp-webrtc.json`; delete the file to undo it.
+
+Build the Ubuntu 26.04 package with `dart tool/package.dart linux --targets deb --env stable --repository milesradford99/FlClash`.
 
 ## Features
 

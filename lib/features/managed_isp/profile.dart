@@ -8,6 +8,7 @@ const sharedIspInbound = '__flclash_chrome_isp__';
 const sharedIspOutbound = '__flclash_isp_exit__';
 const sharedDirectInbound = '__flclash_chrome_direct__';
 const sharedDirectOutbound = '__flclash_local_direct__';
+const managedIspLocalPort = 17890;
 const managedDirectLocalPort = 17891;
 
 int? managedIspSourceId(String url) {
