@@ -57,8 +57,7 @@ class ProfilesAction extends _$ProfilesAction {
 
   Future<int> createManagedIsp(ManagedIspProfile input) {
     return _managedWork.run(() async {
-      if ((!system.isMacOS && !system.isAndroid) ||
-          ref.read(safeModeProvider)) {
+      if (!managedIspSupported || ref.read(safeModeProvider)) {
         throw StateError('Managed ISP is unavailable in this build.');
       }
       final profiles = ref.read(profilesProvider);
@@ -339,8 +338,7 @@ class ProfilesAction extends _$ProfilesAction {
       final managed = managedIspSourceId(target?.url ?? '');
       final previousManaged = managedIspSourceId(current?.url ?? '');
       if (managed == null &&
-          ((!system.isMacOS && !system.isAndroid) ||
-              ref.read(safeModeProvider))) {
+          (!managedIspSupported || ref.read(safeModeProvider))) {
         ref.read(currentProfileIdProvider.notifier).value = id;
         return;
       }
@@ -350,7 +348,7 @@ class ProfilesAction extends _$ProfilesAction {
         return;
       }
       if (managed != null &&
-          ((!system.isMacOS && !system.isAndroid) ||
+          (!managedIspSupported ||
               ref.read(safeModeProvider) ||
               system.isMacOS &&
                   managedIspSystemProtection &&
@@ -514,7 +512,7 @@ class ProfilesAction extends _$ProfilesAction {
     final profiles = ref.read(profilesProvider);
     final profile = profiles.getProfile(id);
     final source = managedIspSourceId(profile?.url ?? '');
-    if ((system.isMacOS || system.isAndroid) && !ref.read(safeModeProvider)) {
+    if (managedIspSupported && !ref.read(safeModeProvider)) {
       final protected = await _protection.protectedProfile;
       if (protected != null &&
           (protected == id || id == await _protection.protectedSource)) {
@@ -657,7 +655,7 @@ class ProfilesAction extends _$ProfilesAction {
           .read(profilesProvider)
           .where((item) => managedIspSourceId(item.url) == profile.id)
           .firstOrNull;
-      if ((system.isMacOS || system.isAndroid) &&
+      if (managedIspSupported &&
           !ref.read(safeModeProvider) &&
           managed != null) {
         await _updateManagedSource(profile, managed);

@@ -100,6 +100,10 @@ void main() {
       'RELEASE_TAG': 'v0.9.4-pre.2+1',
     });
     expect(package.buildDefines(env: 'pre'), {'APP_ENV': 'pre'});
+    expect(package.buildDefines(env: 'stable', repository: 'a/b'), {
+      'APP_ENV': 'stable',
+      'FLCLASH_REPOSITORY': 'a/b',
+    });
   });
 
   test('refuses to package while a native build hook is skipped', () {

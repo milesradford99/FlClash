@@ -7,8 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class Picker {
-  Future<PlatformFile?> pickerFile() async {
-    return FilePicker.pickFile(initialDirectory: await appPath.downloadDirPath);
+  Future<PlatformFile?> pickerFile({String? initialDirectory}) async {
+    return FilePicker.pickFile(
+      initialDirectory: initialDirectory ?? await appPath.downloadDirPath,
+    );
   }
 
   Future<Uri?> saveFile(String fileName, Uint8List bytes) async {

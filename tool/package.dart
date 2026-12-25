@@ -51,6 +51,11 @@ ArgParser createPackageArgParser() {
           'Release tag the build is named after; defaults to the v* tag on '
           'HEAD, else a nightly name.',
     )
+    ..addOption(
+      'repository',
+      valueHelp: 'owner/name',
+      help: 'GitHub repository the app checks for updates.',
+    )
     ..addOption('out', defaultsTo: 'dist', help: 'Output directory.')
     ..addFlag(
       'dry-run',
@@ -154,18 +159,27 @@ List<String> flutterBuildArguments(
 
 /// The app compares a prerelease by its tag, since its version name is only
 /// `X.Y.Z`; see installedReleaseVersion in lib/common/app_update.dart.
-Map<String, String> buildDefines({required String env, String? tag}) {
-  return {'APP_ENV': env, 'RELEASE_TAG': ?tag};
+Map<String, String> buildDefines({
+  required String env,
+  String? tag,
+  String? repository,
+}) {
+  return {
+    'APP_ENV': env,
+    'RELEASE_TAG': ?tag,
+    'FLCLASH_REPOSITORY': ?repository,
+  };
 }
 
 List<Step> planBuild(
   PackageContext context, {
   required String env,
   String? tag,
+  String? repository,
   required List<ReleaseArch> androidArches,
   required bool verbose,
 }) {
-  final defines = buildDefines(env: env, tag: tag);
+  final defines = buildDefines(env: env, tag: tag, repository: repository);
   final steps = <Step>[
     Task('write env.json with ${jsonEncode(defines)}', () async {
       File(context.path('env.json')).writeAsStringSync(jsonEncode(defines));
@@ -292,6 +306,7 @@ Future<int> _package(ArgResults results) async {
       context,
       env: env,
       tag: resolved.tag,
+      repository: results['repository'] as String?,
       androidArches: androidArches,
       verbose: verbose,
     ),

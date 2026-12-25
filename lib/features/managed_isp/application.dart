@@ -7,12 +7,16 @@ class ManagedIspApplication {
     required this.name,
     required this.path,
     required this.bundle,
+    this.directory = false,
     this.route = ManagedIspRoute.isp,
   });
 
   final String name;
   final String path;
   final bool bundle;
+
+  /// Linux has no bundles: everything below [path] is the program.
+  final bool directory;
   final ManagedIspRoute route;
 
   bool get enabled => route != ManagedIspRoute.subscription;
@@ -21,12 +25,15 @@ class ManagedIspApplication {
     final name = json['name'];
     final path = json['path'];
     final bundle = json['bundle'];
+    final directory = json['directory'] ?? false;
     if (name is! String ||
         name.isEmpty ||
         path is! String ||
         !path.startsWith('/') ||
         path.endsWith('/') ||
         bundle is! bool ||
+        directory is! bool ||
+        (bundle && directory) ||
         (bundle && !path.toLowerCase().endsWith('.app'))) {
       throw const FormatException('Invalid fixed ISP application.');
     }
@@ -34,6 +41,7 @@ class ManagedIspApplication {
       name: name,
       path: path,
       bundle: bundle,
+      directory: directory,
       route: switch (json['route']) {
         'direct' => ManagedIspRoute.direct,
         'subscription' => ManagedIspRoute.subscription,
@@ -49,6 +57,7 @@ class ManagedIspApplication {
     'name': name,
     'path': path,
     'bundle': bundle,
+    if (directory) 'directory': true,
     'enabled': enabled,
     'route': route.name,
   };
@@ -58,15 +67,22 @@ class ManagedIspApplication {
         name: name,
         path: path,
         bundle: bundle,
+        directory: directory,
         route: value,
       );
 
-  String get _matchPath => bundle ? '$path/Contents/' : path;
+  bool get _prefix => bundle || directory;
+
+  String get _matchPath => bundle
+      ? '$path/Contents/'
+      : directory
+      ? '$path/'
+      : path;
 
   bool matches(String processPath) {
     final target = processPath.toLowerCase();
     final expected = _matchPath.toLowerCase();
-    return bundle ? target.startsWith(expected) : target == expected;
+    return _prefix ? target.startsWith(expected) : target == expected;
   }
 
   String get _pattern {
@@ -75,7 +91,7 @@ class ManagedIspApplication {
       (match) =>
           '\\x${match[0]!.codeUnitAt(0).toRadixString(16).padLeft(2, '0')}',
     );
-    return '^$text${bundle ? '' : r'\z'}';
+    return '^$text${_prefix ? '' : r'\z'}';
   }
 
   List<String> get rules {

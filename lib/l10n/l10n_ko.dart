@@ -4239,6 +4239,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ispAppsHint => '규칙은 새 연결에 적용됩니다. 외부 프로그램은 따로 추가하세요.';
 
   @override
+  String get ispAppsBrowse => '실행 파일 선택…';
+
+  @override
+  String get ispAppsUnsupported =>
+      '이 파일은 공용 인터프리터나 샌드박스로 실행되어 트래픽을 구분할 수 없습니다. 프로그램 자체의 실행 파일을 선택하세요.';
+
+  @override
   String get ispAppsFailed => '지정 앱을 업데이트할 수 없습니다. 앱이나 실행 파일을 선택하거나 다시 시도하세요.';
 
   @override
@@ -4289,6 +4296,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 Mac의 모든 Chrome 프로필에 적용되는 WebRTC 정책 설치 화면을 엽니다.';
 
   @override
+  String ispDiagInstallAdmin(Object os) {
+    return '이 컴퓨터의 모든 Chrome 프로필에 적용되는 WebRTC 정책을 설치합니다. $os에서 관리자 인증을 요청합니다.';
+  }
+
+  @override
   String get ispDiagConfirmProfile => 'chrome://version에서 프로필 확인 완료';
 
   @override
@@ -4326,7 +4338,9 @@ class AppLocalizationsKo extends AppLocalizations {
       'DNS 출구와 WebRTC를 확인하려면 대조 테스트와 외부 증거가 필요합니다.';
 
   @override
-  String get ispDiagResolver => 'macOS 리졸버';
+  String ispDiagResolver(Object os) {
+    return '$os 리졸버';
+  }
 
   @override
   String get ispDiagCoreRoute => '코어 경로 및 DNS';
@@ -4350,15 +4364,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ispDiagNotApplicable => '해당 없음';
 
   @override
-  String get managedIspEnvironment => 'macOS 및 Chrome 확인';
+  String managedIspEnvironment(Object os) {
+    return '$os 및 Chrome 확인';
+  }
 
   @override
   String get managedIspChromeManaged =>
       'Chrome WebRTC 정책이 관리됩니다. chrome://policy에서 확인하세요.';
 
   @override
-  String get managedIspChromeMissing =>
-      'macOS 설정에서 WebRTC 정책을 설치한 후 chrome://policy를 확인하세요.';
+  String managedIspChromeMissing(Object os) {
+    return '$os에서 WebRTC 정책을 설치한 후 chrome://policy를 확인하세요.';
+  }
 
   @override
   String get managedIspChromeAbsent => 'Chrome이 설치되지 않았습니다.';

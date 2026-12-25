@@ -4,6 +4,9 @@ import (
 	"context"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -38,6 +41,9 @@ func TestLocalDirectUsesLocalDNSForTCPAndUDP(t *testing.T) {
 	t.Cleanup(func() {
 		resolver.SystemResolver, resolver.DirectHostResolver, resolver.DefaultResolver = system, direct, defaultDNS
 	})
+	uplinks := resolvedUplinks
+	t.Cleanup(func() { resolvedUplinks = uplinks })
+	resolvedUplinks = filepath.Join(t.TempDir(), "absent")
 	resolver.SystemResolver = localDirectTestResolver{address: loopbackIP}
 	subscriptionDNS := localDirectTestResolver{address: netip.MustParseAddr("127.0.0.2")}
 	resolver.DirectHostResolver, resolver.DefaultResolver = subscriptionDNS, subscriptionDNS
@@ -74,5 +80,21 @@ func TestLocalDirectUsesLocalDNSForTCPAndUDP(t *testing.T) {
 	next := &C.Metadata{Host: host}
 	if err = packet.ResolveUDP(ctx, next); err != nil || next.DstIP != loopbackIP {
 		t.Fatalf("later UDP lookup returned %v, %v", next.DstIP, err)
+	}
+}
+
+func TestUplinkServersSkipTheStubAndTheTun(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "resolv.conf")
+	config := "# resolved\nnameserver 127.0.0.53\nnameserver 198.18.0.2\nnameserver 192.168.1.1\n" +
+		"nameserver 192.168.1.1\nnameserver fe80::1%eth0\nsearch lan\n"
+	if err := os.WriteFile(path, []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := uplinkServers(path, []netip.Prefix{netip.MustParsePrefix("198.18.0.1/30")})
+	if want := []string{"192.168.1.1:53", "[fe80::1%eth0]:53"}; !slices.Equal(got, want) {
+		t.Fatalf("uplinkServers = %v, want %v", got, want)
+	}
+	if got = uplinkServers(path+".missing", nil); got != nil {
+		t.Fatalf("a missing file returned %v", got)
 	}
 }

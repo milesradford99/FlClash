@@ -7680,6 +7680,18 @@ abstract class AppLocalizations {
   /// **'Rules apply to new connections. Add external programs separately.'**
   String get ispAppsHint;
 
+  /// No description provided for @ispAppsBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an executable…'**
+  String get ispAppsBrowse;
+
+  /// No description provided for @ispAppsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file starts a shared interpreter or a sandbox, so its traffic can’t be told apart. Choose the program’s own executable.'**
+  String get ispAppsUnsupported;
+
   /// No description provided for @ispAppsFailed.
   ///
   /// In en, this message translates to:
@@ -7776,6 +7788,12 @@ abstract class AppLocalizations {
   /// **'Open the macOS installer for a WebRTC policy that applies to every Chrome profile on this Mac.'**
   String get ispDiagInstall;
 
+  /// No description provided for @ispDiagInstallAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Install a WebRTC policy that applies to every Chrome profile on this computer. {os} asks for an administrator.'**
+  String ispDiagInstallAdmin(Object os);
+
   /// No description provided for @ispDiagConfirmProfile.
   ///
   /// In en, this message translates to:
@@ -7845,8 +7863,8 @@ abstract class AppLocalizations {
   /// No description provided for @ispDiagResolver.
   ///
   /// In en, this message translates to:
-  /// **'macOS resolvers'**
-  String get ispDiagResolver;
+  /// **'{os} resolvers'**
+  String ispDiagResolver(Object os);
 
   /// No description provided for @ispDiagCoreRoute.
   ///
@@ -7893,8 +7911,8 @@ abstract class AppLocalizations {
   /// No description provided for @managedIspEnvironment.
   ///
   /// In en, this message translates to:
-  /// **'macOS and Chrome'**
-  String get managedIspEnvironment;
+  /// **'{os} and Chrome'**
+  String managedIspEnvironment(Object os);
 
   /// No description provided for @managedIspChromeManaged.
   ///
@@ -7905,8 +7923,8 @@ abstract class AppLocalizations {
   /// No description provided for @managedIspChromeMissing.
   ///
   /// In en, this message translates to:
-  /// **'Install the WebRTC policy in macOS Settings, then check chrome://policy.'**
-  String get managedIspChromeMissing;
+  /// **'Install the WebRTC policy from {os}, then check chrome://policy.'**
+  String managedIspChromeMissing(Object os);
 
   /// No description provided for @managedIspChromeAbsent.
   ///

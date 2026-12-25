@@ -53,7 +53,7 @@ class SetupAction extends _$SetupAction {
   Timer? _managedIspTicker;
   bool _checkingManagedIsp = false;
   bool get _managedSelected =>
-      (system.isMacOS || system.isAndroid) &&
+      managedIspSupported &&
       ref.read(currentProfileIdProvider) != null &&
       managedIspSourceId(ref.read(currentProfileProvider)?.url ?? '') != null;
 
@@ -1040,7 +1040,9 @@ class SetupAction extends _$SetupAction {
         );
       }
       ref.read(currentProfileIdProvider.notifier).value = profile?.id;
-      if (sourceId != null && system.isMacOS && !managedIspSystemProtection) {
+      if (sourceId != null &&
+          managedIspDesktop &&
+          !managedIspSystemProtection) {
         ref
             .read(patchClashConfigProvider.notifier)
             .update(
@@ -1199,7 +1201,7 @@ class SetupAction extends _$SetupAction {
         onUpdated: onUpdated,
       );
     }
-    if (!system.isMacOS || ref.read(safeModeProvider)) {
+    if (!managedIspDesktop || ref.read(safeModeProvider)) {
       return _SetupTaskResult.failed;
     }
     if (!managedIspSystemProtection) {

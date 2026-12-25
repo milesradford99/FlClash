@@ -220,7 +220,7 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
     final confirmed = await dialogs.showMessage(
       title: labels.managedIspChromeInstall,
       message: TextSpan(
-        text: '${labels.ispDiagInstall}\n\n${labels.ispDiagWebRtcManagedNote}',
+        text: '${_installNote(labels)}\n\n${labels.ispDiagWebRtcManagedNote}',
       ),
       confirmText: labels.confirm,
     );
@@ -228,6 +228,10 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
     await _openWebRtcInstaller();
     if (mounted) await _detect();
   }
+
+  String _installNote(AppLocalizations labels) => system.isMacOS
+      ? labels.ispDiagInstall
+      : labels.ispDiagInstallAdmin(managedIspHostName);
 
   Future<void> _openWebRtcInstaller() async {
     await _platform.openChromeProfile();
@@ -253,7 +257,7 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
 
   List<String> _plan(AppLocalizations labels) => [
     if (_repair) labels.ispDiagRepair,
-    if (_install) labels.ispDiagInstall,
+    if (_install) _installNote(labels),
   ];
 
   Future<void> _configure() async {
@@ -516,9 +520,9 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
             : action,
         _webRtcForced
             ? (_webRtcMatched
-                  ? 'WebRtcIPHandling=disable_non_proxied_udp · macOS'
+                  ? 'WebRtcIPHandling=disable_non_proxied_udp · $managedIspHostName'
                   : labels.ispDiagPolicyConflict)
-            : labels.managedIspChromeMissing,
+            : labels.managedIspChromeMissing(managedIspHostName),
         labels.ispDiagPolicyReview,
       ),
       _check(
@@ -622,16 +626,16 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
   String _checkLabel(AppLocalizations labels, String id) => switch (id) {
     'core_routes' => labels.ispDiagCoreRoute,
     'system_protection' => labels.ispDiagSystemProtection,
-    'system_resolvers' => labels.ispDiagResolver,
+    'system_resolvers' => labels.ispDiagResolver(managedIspHostName),
     'locale' => labels.language,
-    'time_zone' => 'macOS · Time Zone',
+    'time_zone' => '$managedIspHostName · Time Zone',
     'chrome_profile' => 'Chrome Profile',
-    'chrome_webrtc_policy' => 'WebRTC · macOS',
+    'chrome_webrtc_policy' => 'WebRTC · $managedIspHostName',
     'chrome_effective_policy' => 'Chrome · chrome://policy',
     'chrome_secure_dns' => 'Chrome · Secure DNS',
     'https' => 'HTTPS',
     'isp_exit_match' => labels.managedIspExpected,
-    'system_dns_behavior' => 'DNS · macOS',
+    'system_dns_behavior' => 'DNS · $managedIspHostName',
     'chrome_https' => 'HTTPS · Chrome',
     'chrome_webrtc_behavior' => 'WebRTC · Chrome',
     'chrome_time_zone' => 'Chrome · Time Zone',
@@ -847,7 +851,7 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
       ref.watch(currentProfileIdProvider),
     );
     return FormPage(
-      title: labels.managedIspEnvironment,
+      title: labels.managedIspEnvironment(managedIspHostName),
       saving: _busy,
       error: _error,
       saveLabel: labels.ispDiagDetect,
@@ -932,9 +936,15 @@ class _ManagedIspDiagnosticsState extends ConsumerState<ManagedIspDiagnostics>
                   () => _shortcut('languages'),
                 ),
               ],
-              _action('${labels.language} · macOS', () => _shortcut('locale')),
-              _action('Time Zone · macOS', () => _shortcut('timeZone')),
-              if (_webRtcForced)
+              _action(
+                '${labels.language} · $managedIspHostName',
+                () => _shortcut('locale'),
+              ),
+              _action(
+                'Time Zone · $managedIspHostName',
+                () => _shortcut('timeZone'),
+              ),
+              if (_webRtcForced && system.isMacOS)
                 _action(
                   '${labels.settings} · .mobileconfig',
                   () => _shortcut('profiles'),

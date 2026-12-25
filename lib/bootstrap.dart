@@ -10,6 +10,8 @@ import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/managed_isp/linux.dart';
+import 'package:fl_clash/features/managed_isp/platform.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -42,6 +44,11 @@ class Bootstrap {
     windowPort = window;
     trayPort = appTray;
     navigationPort = navigation;
+    if (system.isLinux) {
+      ManagedIspPlatform.linux = LinuxManagedIsp(
+        dataDirectory: () => appPath.homeDirPath,
+      );
+    }
     final dynamicColor = await _initDynamicColor();
     return _initData(version, dynamicColor);
   }

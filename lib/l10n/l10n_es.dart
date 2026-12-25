@@ -4421,6 +4421,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las reglas se aplican a conexiones nuevas. Añade los programas externos por separado.';
 
   @override
+  String get ispAppsBrowse => 'Elegir un ejecutable…';
+
+  @override
+  String get ispAppsUnsupported =>
+      'Este archivo se inicia con un intérprete compartido o un entorno aislado, así que no se puede distinguir su tráfico. Elige el ejecutable del propio programa.';
+
+  @override
   String get ispAppsFailed =>
       'No se pudieron actualizar las apps. Selecciona una app o un ejecutable, o vuelve a intentarlo.';
 
@@ -4475,6 +4482,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Abrir el instalador de la política WebRTC para todos los perfiles de Chrome de este Mac.';
 
   @override
+  String ispDiagInstallAdmin(Object os) {
+    return 'Instalar una política WebRTC para todos los perfiles de Chrome de este equipo. $os pedirá un administrador.';
+  }
+
+  @override
   String get ispDiagConfirmProfile =>
       'Verifiqué Profile Path en chrome://version';
 
@@ -4514,7 +4526,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Verifica la salida DNS y WebRTC con una prueba de control y evidencia externa.';
 
   @override
-  String get ispDiagResolver => 'Resolutores de macOS';
+  String ispDiagResolver(Object os) {
+    return 'Resolutores de $os';
+  }
 
   @override
   String get ispDiagCoreRoute => 'Rutas y DNS del núcleo';
@@ -4538,15 +4552,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ispDiagNotApplicable => 'No aplicable';
 
   @override
-  String get managedIspEnvironment => 'Comprobar macOS y Chrome';
+  String managedIspEnvironment(Object os) {
+    return 'Comprobar $os y Chrome';
+  }
 
   @override
   String get managedIspChromeManaged =>
       'La política WebRTC de Chrome está gestionada. Comprueba chrome://policy.';
 
   @override
-  String get managedIspChromeMissing =>
-      'Instala la política WebRTC en Ajustes de macOS y comprueba chrome://policy.';
+  String managedIspChromeMissing(Object os) {
+    return 'Instala la política WebRTC desde $os y comprueba chrome://policy.';
+  }
 
   @override
   String get managedIspChromeAbsent => 'Chrome no está instalado.';

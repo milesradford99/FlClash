@@ -4373,6 +4373,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rules apply to new connections. Add external programs separately.';
 
   @override
+  String get ispAppsBrowse => 'Choose an executable…';
+
+  @override
+  String get ispAppsUnsupported =>
+      'This file starts a shared interpreter or a sandbox, so its traffic can’t be told apart. Choose the program’s own executable.';
+
+  @override
   String get ispAppsFailed =>
       'Could not update selected apps. Choose an app or executable, or try again.';
 
@@ -4427,6 +4434,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open the macOS installer for a WebRTC policy that applies to every Chrome profile on this Mac.';
 
   @override
+  String ispDiagInstallAdmin(Object os) {
+    return 'Install a WebRTC policy that applies to every Chrome profile on this computer. $os asks for an administrator.';
+  }
+
+  @override
   String get ispDiagConfirmProfile =>
       'I verified Profile Path in chrome://version';
 
@@ -4466,7 +4478,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Require a control run and external evidence to verify DNS egress or WebRTC bypass.';
 
   @override
-  String get ispDiagResolver => 'macOS resolvers';
+  String ispDiagResolver(Object os) {
+    return '$os resolvers';
+  }
 
   @override
   String get ispDiagCoreRoute => 'Core routes and DNS';
@@ -4490,15 +4504,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ispDiagNotApplicable => 'Not applicable';
 
   @override
-  String get managedIspEnvironment => 'macOS and Chrome';
+  String managedIspEnvironment(Object os) {
+    return '$os and Chrome';
+  }
 
   @override
   String get managedIspChromeManaged =>
       'Chrome WebRTC policy is managed. Check the active profile in chrome://policy.';
 
   @override
-  String get managedIspChromeMissing =>
-      'Install the WebRTC policy in macOS Settings, then check chrome://policy.';
+  String managedIspChromeMissing(Object os) {
+    return 'Install the WebRTC policy from $os, then check chrome://policy.';
+  }
 
   @override
   String get managedIspChromeAbsent => 'Chrome is not installed.';

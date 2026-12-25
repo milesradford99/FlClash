@@ -31,7 +31,7 @@ ProxyState proxyState(Ref ref) {
   final suspend = ref.watch(suspendProvider);
   final isStart = ref.watch(runTimeProvider.select((state) => state != null));
   final localIsp =
-      system.isMacOS &&
+      managedIspDesktop &&
       !managedIspSystemProtection &&
       ref.watch(
         currentProfileProvider.select(
